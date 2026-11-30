@@ -641,7 +641,7 @@ export default function AdminDashboardPage() {
 
       {/* Toast de Feedback */}
       {feedback && (
-        <div className="fixed bottom-5 right-5 z-50 max-w-sm bg-[#18181B] border border-[#27272A] shadow-2xl rounded-xl p-4 flex items-center gap-3">
+        <div className="fixed bottom-5 right-5 z-[60] max-w-sm bg-[#18181B] border border-[#27272A] shadow-2xl rounded-xl p-4 flex items-center gap-3">
           {feedback.type === "success" ? (
             <CheckCircle2 className="text-emerald-400 shrink-0" size={20} />
           ) : (
