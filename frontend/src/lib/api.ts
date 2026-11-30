@@ -80,37 +80,49 @@ export async function apiFetch<T>(
     else externalSignal.addEventListener("abort", forwardAbort);
   }
 
-  let response: Response;
-  try {
-    response = await fetch(`${API_URL}${endpoint}`, {
-      ...options,
-      headers,
-      signal: controller.signal,
-    });
-  } catch (error) {
-    if (externalSignal?.aborted) throw error;
-    throw new ApiError(
+  const toApiError = (error: unknown) => {
+    if (externalSignal?.aborted) return error;
+    return new ApiError(
       0,
       controller.signal.aborted
         ? "O servidor demorou demais para responder. Tente novamente em instantes."
         : "Não foi possível conectar ao servidor. Verifique sua conexão e tente novamente."
     );
+  };
+
+  try {
+    let response: Response;
+    try {
+      response = await fetch(`${API_URL}${endpoint}`, {
+        ...options,
+        headers,
+        signal: controller.signal,
+      });
+    } catch (error) {
+      throw toApiError(error);
+    }
+
+    if (!response.ok) {
+      throw new ApiError(
+        response.status,
+        await extractErrorMessage(
+          response,
+          `Erro na requisição: ${response.status}`
+        )
+      );
+    }
+
+    // O prazo também cobre a leitura do corpo, que pode travar após os cabeçalhos.
+    try {
+      return (await response.json()) as T;
+    } catch (error) {
+      if (controller.signal.aborted) throw toApiError(error);
+      throw error;
+    }
   } finally {
     clearTimeout(timeoutId);
     externalSignal?.removeEventListener("abort", forwardAbort);
   }
-
-  if (!response.ok) {
-    throw new ApiError(
-      response.status,
-      await extractErrorMessage(
-        response,
-        `Erro na requisição: ${response.status}`
-      )
-    );
-  }
-
-  return response.json();
 }
 
 export interface UploadImageResponse {

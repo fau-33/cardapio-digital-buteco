@@ -117,6 +117,29 @@ describe("apiFetch", () => {
     expect(error.message).toMatch(/demorou demais/);
   });
 
+  it("aplica o timeout também quando o corpo da resposta não chega", async () => {
+    vi.useFakeTimers();
+    fetchMock.mockImplementation(async (_url: string, init: RequestInit) => {
+      const body = new ReadableStream({
+        start(streamController) {
+          init.signal?.addEventListener("abort", () =>
+            streamController.error(new DOMException("aborted", "AbortError"))
+          );
+        },
+      });
+      return new Response(body, {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    });
+    const promise = rejectionOf(apiFetch("/products/admin", {}, 1000));
+    await vi.advanceTimersByTimeAsync(1000);
+    const error = await promise;
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(0);
+    expect(error.message).toMatch(/demorou demais/);
+  });
+
   it("respeita o cancelamento feito pelo chamador", async () => {
     const controller = new AbortController();
     fetchMock.mockImplementation(
