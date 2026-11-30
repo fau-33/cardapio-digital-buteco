@@ -11,8 +11,9 @@ import {
   OFFICIAL_MENU_URL,
   SHORT_MENU_DOMAIN,
   getQrCodeImageUrl,
-  generateTablePlaquePngBlob,
-  printTablePlaque,
+  generateMediumTableLabelPngBlob,
+  generateA4FourMediumLabelsPngBlob,
+  printA4FourMediumLabels,
 } from "@/lib/qrPlaque";
 import {
   Plus,
@@ -92,6 +93,7 @@ export default function AdminDashboardPage() {
   // Modal de Plaquinha de Mesa (QR Code Cardápio Digital)
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [downloadingPlaque, setDownloadingPlaque] = useState(false);
+  const [downloadingA4Sheet, setDownloadingA4Sheet] = useState(false);
   const [printingPlaque, setPrintingPlaque] = useState(false);
 
   // Estado de ação rápida por linha
@@ -1325,9 +1327,14 @@ export default function AdminDashboardPage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <QrCode size={18} className="text-[#F59E0B]" />
-                <h2 className="text-base font-extrabold uppercase tracking-wide text-white">
-                  Plaquinha de Mesa • Cardápio Digital
-                </h2>
+                <div>
+                  <h2 className="text-sm sm:text-base font-extrabold uppercase tracking-wide text-white">
+                    Etiqueta Média de Mesa (9×11 cm)
+                  </h2>
+                  <p className="text-[11px] text-zinc-400">
+                    4 por folha A4 • Ideal para recortar e colar com Papel Contact
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
@@ -1338,44 +1345,44 @@ export default function AdminDashboardPage() {
               </button>
             </div>
 
-            {/* Pré-visualização da Plaquinha de Mesa */}
+            {/* Pré-visualização da Etiqueta Média Compacta (9x11 cm) */}
             <div className="flex justify-center">
-              <div className="bg-white p-3 rounded-3xl shadow-2xl">
-                <div className="w-68 sm:w-76 bg-[#0D0D0D] border-4 border-[#F59E0B] rounded-2xl p-4 sm:p-5 flex flex-col items-center text-center">
-                  <span className="text-lg font-black uppercase tracking-wider text-[#F59E0B]">
+              <div className="bg-white p-3 rounded-3xl shadow-2xl border-2 border-dashed border-zinc-300">
+                <div className="w-60 sm:w-64 bg-[#0D0D0D] border-4 border-[#F59E0B] rounded-2xl p-4 flex flex-col items-center text-center">
+                  <span className="text-base sm:text-lg font-black uppercase tracking-wider text-[#F59E0B]">
                     BUTECO DO PAPÁ
                   </span>
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-300 mt-0.5">
+                  <span className="text-[9px] font-bold uppercase tracking-widest text-zinc-300 mt-0.5">
                     Petiscos • Cervejas Geladas • Drinks
                   </span>
 
-                  <div className="mt-2.5 w-full bg-[#F59E0B] text-[#0D0D0D] font-black text-sm uppercase tracking-wider py-1.5 px-3 rounded-xl shadow">
+                  <div className="mt-2 w-full bg-[#F59E0B] text-[#0D0D0D] font-black text-xs sm:text-sm uppercase tracking-wider py-1.5 px-3 rounded-xl shadow">
                     CARDÁPIO DIGITAL
                   </div>
 
-                  <div className="mt-3 bg-white p-2.5 rounded-2xl border-2 border-[#F59E0B]">
+                  <div className="mt-2.5 bg-white p-2 rounded-2xl border-2 border-[#F59E0B]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                       src={getQrCodeImageUrl(OFFICIAL_MENU_URL)}
                       alt={`QR Code Cardápio Digital - ${OFFICIAL_MENU_URL}`}
-                      width={200}
-                      height={200}
-                      className="w-44 h-44 sm:w-48 sm:h-48 object-contain"
+                      width={176}
+                      height={176}
+                      className="w-36 h-36 sm:w-40 sm:h-40 object-contain"
                     />
                   </div>
 
-                  <div className="mt-3 space-y-0.5">
-                    <p className="text-xs font-extrabold text-white flex items-center justify-center gap-1">
-                      <Smartphone size={13} className="text-[#F59E0B] shrink-0" />
-                      <span>Aponte a câmera do seu celular</span>
+                  <div className="mt-2.5 space-y-0.5">
+                    <p className="text-[11px] font-extrabold text-white flex items-center justify-center gap-1">
+                      <Smartphone size={12} className="text-[#F59E0B] shrink-0" />
+                      <span>Aponte a câmera do celular</span>
                     </p>
-                    <p className="text-[11px] font-extrabold text-[#F59E0B]">
-                      para acessar nosso cardápio completo!
+                    <p className="text-xs font-black text-[#F59E0B]">
+                      para abrir
                     </p>
                   </div>
 
-                  <div className="mt-2.5 w-full bg-[#18181B] border border-[#27272A] rounded-lg py-1 px-2">
-                    <span className="text-[10px] font-mono font-bold text-zinc-400">
+                  <div className="mt-2 w-full bg-[#18181B] border border-[#27272A] rounded-lg py-1 px-2">
+                    <span className="text-[9px] font-mono font-bold text-zinc-400">
                       {SHORT_MENU_DOMAIN}
                     </span>
                   </div>
@@ -1383,28 +1390,87 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
+            <div className="bg-[#0D0D0D] border border-[#27272A] rounded-xl p-3 text-center space-y-1">
+              <p className="text-xs font-extrabold text-[#F59E0B]">
+                Etiqueta Média (4 por folha A4 - Ideal para Papel Contact)
+              </p>
+              <p className="text-[11px] text-zinc-400">
+                Cada etiqueta mede <strong className="text-white">9 cm × 11 cm</strong> (QR Code de{" "}
+                <strong className="text-white">5,5 × 5,5 cm</strong>) com linhas tracejadas de corte.
+              </p>
+            </div>
+
             <div className="space-y-2.5">
+              {/* Botão 1: Baixar Folha A4 (4 Etiquetas p/ Recortar) */}
               <button
                 type="button"
-                disabled={downloadingPlaque}
+                disabled={downloadingA4Sheet}
                 onClick={async () => {
-                  setDownloadingPlaque(true);
+                  setDownloadingA4Sheet(true);
                   try {
-                    const blob = await generateTablePlaquePngBlob(
+                    const blob = await generateA4FourMediumLabelsPngBlob(
                       OFFICIAL_MENU_URL
                     );
                     const blobUrl = URL.createObjectURL(blob);
                     const link = document.createElement("a");
                     link.href = blobUrl;
                     link.download =
-                      "plaquinha-mesa-cardapio-digital-buteco-do-papa.png";
+                      "folha-a4-4-etiquetas-medias-9x11cm-buteco-do-papa.png";
                     document.body.appendChild(link);
                     link.click();
                     document.body.removeChild(link);
                     URL.revokeObjectURL(blobUrl);
                     showToast(
                       "success",
-                      "Plaquinha de Mesa (Cardápio Digital) baixada em alta resolução!"
+                      "Folha A4 com 4 Etiquetas Médias (9×11 cm) baixada!"
+                    );
+                  } catch {
+                    window.open(
+                      getQrCodeImageUrl(OFFICIAL_MENU_URL),
+                      "_blank",
+                      "noopener,noreferrer"
+                    );
+                  } finally {
+                    setDownloadingA4Sheet(false);
+                  }
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 bg-[#F59E0B] hover:bg-[#d9822b] text-black font-extrabold uppercase text-xs tracking-wider py-3.5 px-5 rounded-xl transition-all shadow-lg shadow-amber-500/15 disabled:opacity-50 cursor-pointer"
+              >
+                {downloadingA4Sheet ? (
+                  <>
+                    <Loader2 size={15} className="animate-spin" /> Montando
+                    Folha A4 (4 Etiquetas)...
+                  </>
+                ) : (
+                  <>
+                    <Download size={15} /> Baixar Folha A4 (4 Etiquetas p/
+                    Recortar)
+                  </>
+                )}
+              </button>
+
+              {/* Botão 2: Baixar Etiqueta Média Individual (PNG 9x11 cm) */}
+              <button
+                type="button"
+                disabled={downloadingPlaque}
+                onClick={async () => {
+                  setDownloadingPlaque(true);
+                  try {
+                    const blob = await generateMediumTableLabelPngBlob(
+                      OFFICIAL_MENU_URL
+                    );
+                    const blobUrl = URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    link.href = blobUrl;
+                    link.download =
+                      "etiqueta-media-9x11cm-cardapio-buteco-do-papa.png";
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(blobUrl);
+                    showToast(
+                      "success",
+                      "Etiqueta Média individual (9×11 cm PNG) baixada!"
                     );
                   } catch {
                     window.open(
@@ -1416,28 +1482,28 @@ export default function AdminDashboardPage() {
                     setDownloadingPlaque(false);
                   }
                 }}
-                className="w-full inline-flex items-center justify-center gap-2 bg-[#F59E0B] hover:bg-[#d9822b] text-black font-extrabold uppercase text-xs tracking-wider py-3.5 px-5 rounded-xl transition-all shadow-lg shadow-amber-500/15 disabled:opacity-50 cursor-pointer"
+                className="w-full inline-flex items-center justify-center gap-2 bg-[#0D0D0D] hover:bg-[#27272A] text-[#F59E0B] border border-[#F59E0B]/40 font-extrabold uppercase text-xs tracking-wider py-3 px-5 rounded-xl transition-all disabled:opacity-50 cursor-pointer"
               >
                 {downloadingPlaque ? (
                   <>
                     <Loader2 size={15} className="animate-spin" /> Gerando
-                    Plaquinha PNG...
+                    Etiqueta Média (PNG)...
                   </>
                 ) : (
                   <>
-                    <Download size={15} /> Baixar Plaquinha de Mesa (PNG Alta
-                    Resolução)
+                    <Download size={15} /> Baixar Etiqueta Média (PNG)
                   </>
                 )}
               </button>
 
+              {/* Botão 3: Imprimir Folha A4 (4 Etiquetas 2x2) */}
               <button
                 type="button"
                 disabled={printingPlaque}
                 onClick={async () => {
                   setPrintingPlaque(true);
                   try {
-                    await printTablePlaque(OFFICIAL_MENU_URL);
+                    await printA4FourMediumLabels(OFFICIAL_MENU_URL);
                   } catch (err: unknown) {
                     showToast(
                       "error",
@@ -1454,12 +1520,12 @@ export default function AdminDashboardPage() {
                 {printingPlaque ? (
                   <>
                     <Loader2 size={15} className="animate-spin text-[#F59E0B]" />
-                    Preparando Impressão...
+                    Preparando Folha A4...
                   </>
                 ) : (
                   <>
                     <Printer size={15} className="text-[#F59E0B]" /> Imprimir
-                    Plaquinha de Mesa / PDF
+                    Folha A4 (4 Etiquetas c/ Guia de Corte)
                   </>
                 )}
               </button>

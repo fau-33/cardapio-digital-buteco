@@ -17,22 +17,25 @@ import {
   LayoutDashboard,
   Server,
   Smartphone,
+  Scissors,
 } from "lucide-react";
 import { API_URL, warmUpApi } from "@/lib/api";
 import {
   OFFICIAL_MENU_URL,
   SHORT_MENU_DOMAIN,
   getQrCodeImageUrl,
-  generateTablePlaquePngBlob,
-  printTablePlaque,
+  generateMediumTableLabelPngBlob,
+  generateA4FourMediumLabelsPngBlob,
+  printA4FourMediumLabels,
 } from "@/lib/qrPlaque";
 
 export default function DeveloperQrCodePage() {
   const router = useRouter();
   const [authChecked, setAuthChecked] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [downloadingPlaque, setDownloadingPlaque] = useState(false);
-  const [printingPlaque, setPrintingPlaque] = useState(false);
+  const [downloadingMediumLabel, setDownloadingMediumLabel] = useState(false);
+  const [downloadingA4Sheet, setDownloadingA4Sheet] = useState(false);
+  const [printingA4Sheet, setPrintingA4Sheet] = useState(false);
   const [downloadingRawQr, setDownloadingRawQr] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
@@ -85,33 +88,53 @@ export default function DeveloperQrCodePage() {
     }
   };
 
-  const handleDownloadPlaque = async () => {
-    setDownloadingPlaque(true);
+  const handleDownloadMediumLabel = async () => {
+    setDownloadingMediumLabel(true);
     try {
-      const blob = await generateTablePlaquePngBlob(OFFICIAL_MENU_URL);
+      const blob = await generateMediumTableLabelPngBlob(OFFICIAL_MENU_URL);
       const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = blobUrl;
-      link.download = "plaquinha-mesa-cardapio-digital-buteco-do-papa.png";
+      link.download = "etiqueta-media-9x11cm-cardapio-buteco-do-papa.png";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(blobUrl);
+      showNotice("Etiqueta Média (9×11 cm • PNG) baixada com sucesso!");
+    } catch {
+      window.open(qrCodeImageUrl, "_blank", "noopener,noreferrer");
+    } finally {
+      setDownloadingMediumLabel(false);
+    }
+  };
+
+  const handleDownloadA4Sheet = async () => {
+    setDownloadingA4Sheet(true);
+    try {
+      const blob = await generateA4FourMediumLabelsPngBlob(OFFICIAL_MENU_URL);
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = "folha-a4-4-etiquetas-medias-9x11cm-buteco-do-papa.png";
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(blobUrl);
       showNotice(
-        "Plaquinha de Mesa (Cardápio Digital • 1200×1650 PNG) baixada!"
+        "Folha A4 com 4 Etiquetas Médias (grade 2×2 c/ linha de corte) baixada!"
       );
     } catch {
       window.open(qrCodeImageUrl, "_blank", "noopener,noreferrer");
     } finally {
-      setDownloadingPlaque(false);
+      setDownloadingA4Sheet(false);
     }
   };
 
-  const handlePrintPlaque = async () => {
-    setPrintingPlaque(true);
+  const handlePrintA4Sheet = async () => {
+    setPrintingA4Sheet(true);
     try {
-      await printTablePlaque(OFFICIAL_MENU_URL);
-      showNotice("Janela de impressão da plaquinha de mesa aberta!");
+      await printA4FourMediumLabels(OFFICIAL_MENU_URL);
+      showNotice("Janela de impressão da Folha A4 (4 etiquetas) aberta!");
     } catch (err: unknown) {
       showNotice(
         err instanceof Error
@@ -119,7 +142,7 @@ export default function DeveloperQrCodePage() {
           : "Não foi possível abrir a impressão."
       );
     } finally {
-      setPrintingPlaque(false);
+      setPrintingA4Sheet(false);
     }
   };
 
@@ -164,7 +187,7 @@ export default function DeveloperQrCodePage() {
                 </span>
               </div>
               <p className="text-xs text-zinc-400">
-                Gerador Oficial de Plaquinha de Mesa (Cardápio Digital) e Ferramentas Técnicas
+                Gerador Oficial de Etiqueta Média de Mesa (Papel Contact) e Folha A4 (4 por folha)
               </p>
             </div>
           </div>
@@ -195,12 +218,12 @@ export default function DeveloperQrCodePage() {
       )}
 
       <div className="max-w-4xl mx-auto px-4 pt-8 space-y-6">
-        {/* Card Principal: Gerador de Plaquinha de Mesa com QR Code Oficial */}
+        {/* Card Principal: Gerador de Etiqueta Média (9x11cm) e Folha A4 (4 por folha) */}
         <section className="bg-[#18181B] border border-[#27272A] rounded-2xl p-6 sm:p-8 shadow-2xl">
           <div className="flex flex-col md:flex-row items-center gap-8">
-            {/* Pré-visualização fiel da Plaquinha de Mesa do Cardápio Digital */}
-            <div className="bg-white p-3 rounded-3xl shadow-2xl shrink-0">
-              <div className="w-72 sm:w-80 bg-[#0D0D0D] border-4 border-[#F59E0B] rounded-2xl p-5 flex flex-col items-center text-center shadow-inner">
+            {/* Pré-visualização fiel da Etiqueta Média Compacta (9 cm x 11 cm) */}
+            <div className="bg-white p-3.5 rounded-3xl shadow-2xl shrink-0 border-2 border-dashed border-zinc-300">
+              <div className="w-64 sm:w-72 bg-[#0D0D0D] border-4 border-[#F59E0B] rounded-2xl p-4 sm:p-5 flex flex-col items-center text-center shadow-inner">
                 <span className="text-lg sm:text-xl font-black uppercase tracking-wider text-[#F59E0B]">
                   BUTECO DO PAPÁ
                 </span>
@@ -209,39 +232,43 @@ export default function DeveloperQrCodePage() {
                 </span>
 
                 {/* Faixa de alto contraste CARDÁPIO DIGITAL */}
-                <div className="mt-3 w-full bg-[#F59E0B] text-[#0D0D0D] font-black text-sm sm:text-base uppercase tracking-wider py-2 px-4 rounded-xl shadow-md">
+                <div className="mt-2.5 w-full bg-[#F59E0B] text-[#0D0D0D] font-black text-sm sm:text-base uppercase tracking-wider py-2 px-4 rounded-xl shadow-md">
                   CARDÁPIO DIGITAL
                 </div>
 
-                {/* Moldura Branca do QR Code */}
-                <div className="mt-3.5 bg-white p-3 rounded-2xl border-2 border-[#F59E0B] shadow-md">
+                {/* Moldura Branca do QR Code (~5,5cm x 5,5cm) */}
+                <div className="mt-3 bg-white p-2.5 rounded-2xl border-2 border-[#F59E0B] shadow-md">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={qrCodeImageUrl}
                     alt={`QR Code do Cardápio Digital - ${OFFICIAL_MENU_URL}`}
-                    width={220}
-                    height={220}
-                    className="w-48 h-48 sm:w-52 sm:h-52 object-contain"
+                    width={192}
+                    height={192}
+                    className="w-40 h-40 sm:w-44 sm:h-44 object-contain"
                   />
                 </div>
 
-                {/* Instrução curta e amigável */}
-                <div className="mt-3.5 space-y-0.5">
+                {/* Rodapé: Texto curto "Aponte a câmera do celular para abrir" */}
+                <div className="mt-3 space-y-0.5">
                   <p className="text-xs font-extrabold text-white flex items-center justify-center gap-1.5">
                     <Smartphone size={14} className="text-[#F59E0B] shrink-0" />
-                    <span>Aponte a câmera do seu celular</span>
+                    <span>Aponte a câmera do celular</span>
                   </p>
-                  <p className="text-[11px] font-extrabold text-[#F59E0B]">
-                    para acessar nosso cardápio completo!
+                  <p className="text-xs font-black text-[#F59E0B]">
+                    para abrir
                   </p>
                 </div>
 
                 {/* Link curto no rodapé */}
-                <div className="mt-3 w-full bg-[#18181B] border border-[#27272A] rounded-lg py-1.5 px-2.5">
+                <div className="mt-2.5 w-full bg-[#18181B] border border-[#27272A] rounded-lg py-1 px-2.5">
                   <span className="text-[10px] font-mono font-bold text-zinc-400">
                     {SHORT_MENU_DOMAIN}
                   </span>
                 </div>
+              </div>
+              <div className="mt-2 flex items-center justify-center gap-1 text-[10px] font-bold text-zinc-500">
+                <Scissors size={11} />
+                <span>Tamanho real: 9 cm × 11 cm (QR 5,5 × 5,5 cm)</span>
               </div>
             </div>
 
@@ -250,16 +277,17 @@ export default function DeveloperQrCodePage() {
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-2 text-[#F59E0B] text-xs font-extrabold uppercase tracking-wider">
                   <QrCode size={16} />
-                  <span>Plaquinha de Mesa Pronta para Impressão</span>
+                  <span>Etiqueta Média (4 por folha A4 - Ideal para Papel Contact)</span>
                 </div>
                 <h2 className="text-xl font-black text-white uppercase tracking-wide">
-                  QR Code • Cardápio Digital das Mesas
+                  Etiqueta Média de Mesa • 9 cm × 11 cm
                 </h2>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Layout completo com identificação imediata de{" "}
-                  <strong className="text-[#F59E0B]">CARDÁPIO DIGITAL</strong>{" "}
-                  para displays acrílicos, adesivos ou plaquinhas plastificadas
-                  nas mesas do <strong className="text-white">Buteco do Papá</strong>.
+                  Tamanho compacto e confortável para colar direto no canto das mesas com{" "}
+                  <strong className="text-white">Papel Contact</strong> sem atrapalhar pratos e copos.
+                  Na opção <strong className="text-[#F59E0B]">Folha A4 (210mm × 297mm)</strong>, são
+                  geradas <strong className="text-white">4 etiquetas em grade 2×2</strong> com linhas
+                  tracejadas de guia de corte e margem de respiro.
                 </p>
               </div>
 
@@ -269,9 +297,8 @@ export default function DeveloperQrCodePage() {
                   className="text-emerald-400 shrink-0 mt-0.5"
                 />
                 <p className="text-xs text-emerald-200 leading-relaxed font-medium">
-                  QR Code estático e vitalício com alta redundância (ECC H - 30%).
-                  Qualquer alteração de preços, fotos ou novos pratos no painel
-                  reflete automaticamente neste mesmo código.
+                  QR Code central de <strong>5,5 cm × 5,5 cm</strong> com alta redundância (ECC H - 30%)
+                  para leitura imediata pela câmera do celular, mesmo protegido sob Papel Contact.
                 </p>
               </div>
 
@@ -320,23 +347,41 @@ export default function DeveloperQrCodePage() {
                 </div>
               </div>
 
-              {/* Botões de Download da Plaquinha Completa + Impressão */}
+              {/* Botões Principais: Folha A4 (4 Etiquetas) + Etiqueta Média Individual (PNG) */}
               <div className="pt-2 space-y-2.5">
                 <button
                   type="button"
-                  disabled={downloadingPlaque}
-                  onClick={handleDownloadPlaque}
+                  disabled={downloadingA4Sheet}
+                  onClick={handleDownloadA4Sheet}
                   className="w-full inline-flex items-center justify-center gap-2 bg-[#F59E0B] hover:bg-[#d9822b] text-black font-extrabold uppercase text-xs tracking-wider py-3.5 px-6 rounded-xl transition-all shadow-lg shadow-amber-500/15 disabled:opacity-50 cursor-pointer"
                 >
-                  {downloadingPlaque ? (
+                  {downloadingA4Sheet ? (
                     <>
                       <Loader2 size={16} className="animate-spin" /> Montando
-                      Plaquinha de Mesa (PNG Alta Resolução)...
+                      Folha A4 (4 Etiquetas p/ Recortar)...
                     </>
                   ) : (
                     <>
-                      <Download size={16} /> Baixar Plaquinha de Mesa Completa
-                      (PNG Alta Resolução)
+                      <Download size={16} /> Baixar Folha A4 (4 Etiquetas p/
+                      Recortar)
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={downloadingMediumLabel}
+                  onClick={handleDownloadMediumLabel}
+                  className="w-full inline-flex items-center justify-center gap-2 bg-[#0D0D0D] hover:bg-[#27272A] text-[#F59E0B] border border-[#F59E0B]/40 font-extrabold uppercase text-xs tracking-wider py-3.5 px-6 rounded-xl transition-all disabled:opacity-50 cursor-pointer"
+                >
+                  {downloadingMediumLabel ? (
+                    <>
+                      <Loader2 size={16} className="animate-spin" /> Gerando
+                      Etiqueta Média (9×11 cm PNG)...
+                    </>
+                  ) : (
+                    <>
+                      <Download size={16} /> Baixar Etiqueta Média (PNG)
                     </>
                   )}
                 </button>
@@ -344,19 +389,19 @@ export default function DeveloperQrCodePage() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <button
                     type="button"
-                    disabled={printingPlaque}
-                    onClick={handlePrintPlaque}
+                    disabled={printingA4Sheet}
+                    onClick={handlePrintA4Sheet}
                     className="inline-flex items-center justify-center gap-2 bg-[#0D0D0D] hover:bg-[#27272A] text-white border border-[#27272A] font-extrabold uppercase text-xs tracking-wider py-3 px-4 rounded-xl transition-all disabled:opacity-50 cursor-pointer"
                   >
-                    {printingPlaque ? (
+                    {printingA4Sheet ? (
                       <>
                         <Loader2 size={15} className="animate-spin text-[#F59E0B]" />
-                        Preparando...
+                        Preparando A4...
                       </>
                     ) : (
                       <>
                         <Printer size={15} className="text-[#F59E0B]" />
-                        Imprimir / Salvar PDF
+                        Imprimir Folha A4 (2×2)
                       </>
                     )}
                   </button>
