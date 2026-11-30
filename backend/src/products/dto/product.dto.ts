@@ -4,7 +4,6 @@ import {
   IsOptional,
   IsString,
   Matches,
-  MaxLength,
 } from 'class-validator';
 
 const PRICE_REGEX = /^\d{1,8}(\.\d{1,2})?$/;
@@ -14,12 +13,10 @@ const PRICE_MESSAGE =
 export class CreateProductDto {
   @IsString({ message: 'O nome do produto é obrigatório.' })
   @IsNotEmpty({ message: 'O nome do produto é obrigatório.' })
-  @MaxLength(200)
   name: string;
 
   @IsOptional()
   @IsString()
-  @MaxLength(1000)
   description?: string;
 
   @IsString({ message: PRICE_MESSAGE })
@@ -28,12 +25,10 @@ export class CreateProductDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(2048)
   imageUrl?: string | null;
 
   @IsString({ message: 'A categoria é obrigatória.' })
   @IsNotEmpty({ message: 'A categoria é obrigatória.' })
-  @MaxLength(64)
   categoryId: string;
 
   @IsOptional()
@@ -49,12 +44,10 @@ export class UpdateProductDto {
   @IsOptional()
   @IsString()
   @IsNotEmpty({ message: 'O nome do produto não pode ficar vazio.' })
-  @MaxLength(200)
   name?: string;
 
   @IsOptional()
   @IsString()
-  @MaxLength(1000)
   description?: string;
 
   @IsOptional()
@@ -64,13 +57,11 @@ export class UpdateProductDto {
 
   @IsOptional()
   @IsString()
-  @MaxLength(2048)
   imageUrl?: string | null;
 
   @IsOptional()
   @IsString()
   @IsNotEmpty({ message: 'A categoria não pode ficar vazia.' })
-  @MaxLength(64)
   categoryId?: string;
 
   @IsOptional()

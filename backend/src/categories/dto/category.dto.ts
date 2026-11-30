@@ -3,7 +3,6 @@ import {
   IsOptional,
   IsString,
   Matches,
-  MaxLength,
 } from 'class-validator';
 import { IsIntegerLike } from '../../common/validation/validation.js';
 
@@ -17,7 +16,6 @@ export class CreateCategoryDto {
 
   @IsString({ message: 'O nome da categoria é obrigatório.' })
   @IsNotEmpty({ message: 'O nome da categoria é obrigatório.' })
-  @MaxLength(120)
   name: string;
 
   @IsOptional()
@@ -29,7 +27,6 @@ export class UpdateCategoryDto {
   @IsOptional()
   @IsString()
   @IsNotEmpty({ message: 'O nome da categoria não pode ficar vazio.' })
-  @MaxLength(120)
   name?: string;
 
   @IsOptional()

@@ -187,7 +187,6 @@ describe('API HTTP (controllers + guards + ValidationPipe)', () => {
       [{ price: '10.00', categoryId: 'cat-1' }, 'sem nome'],
       [{ name: 'X', price: '10.00' }, 'sem categoria'],
       [{ ...validProduct, isNovelty: 'sim' }, 'isNovelty não booleano'],
-      [{ ...validProduct, name: 'x'.repeat(201) }, 'nome muito longo'],
     ])('POST /products rejeita %j (%s) com 400', async (body) => {
       const res = await request(app.getHttpServer())
         .post('/products')

@@ -4,6 +4,7 @@ import {
   isForeignKeyViolation,
   omitUndefined,
 } from './validation.js';
+import { LoginDto, RegisterDto } from '../../auth/dto/auth.dto.js';
 import { CreateCategoryDto } from '../../categories/dto/category.dto.js';
 import {
   CreateProductDto,
@@ -31,6 +32,23 @@ describe('validação de entrada', () => {
       categoryId: 'cat-1',
     });
     expect(errors.includes('price')).toBe(!valid);
+  });
+
+  it('login não limita o tamanho da senha (senhas antigas continuam válidas)', async () => {
+    const password = 'x'.repeat(200);
+    expect(await errorsFor(LoginDto, { email: 'a@b.com', password })).toEqual([]);
+    expect(await errorsFor(RegisterDto, { email: 'a@b.com', password })).toEqual([
+      'password',
+    ]);
+  });
+
+  it('edição aceita textos longos já salvos no banco', async () => {
+    const errors = await errorsFor(UpdateProductDto, {
+      name: 'n'.repeat(300),
+      description: 'd'.repeat(5000),
+      price: '12.00',
+    });
+    expect(errors).toEqual([]);
   });
 
   it('exige nome e categoria ao criar produto', async () => {
