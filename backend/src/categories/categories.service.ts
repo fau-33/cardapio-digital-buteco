@@ -97,16 +97,17 @@ export class CategoriesService {
 
   // Cardápio Público com filtro estrito de produtos ativos e ordenação
   async getMenu() {
-    const categories = await this.db
-      .select()
-      .from(schema.categories)
-      .orderBy(asc(schema.categories.order));
-
-    const products = await this.db
-      .select()
-      .from(schema.products)
-      .where(eq(schema.products.isActive, true))
-      .orderBy(asc(schema.products.name));
+    const [categories, products] = await Promise.all([
+      this.db
+        .select()
+        .from(schema.categories)
+        .orderBy(asc(schema.categories.order)),
+      this.db
+        .select()
+        .from(schema.products)
+        .where(eq(schema.products.isActive, true))
+        .orderBy(asc(schema.products.name)),
+    ]);
 
     return categories.map((category) => ({
       ...category,

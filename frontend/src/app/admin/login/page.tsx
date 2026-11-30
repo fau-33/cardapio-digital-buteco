@@ -23,6 +23,8 @@ export default function AdminLoginPage() {
   const [oauthNotice, setOauthNotice] = useState("");
   const [redirectTo, setRedirectTo] = useState("/admin/dashboard");
 
+  // Lê os parâmetros da URL uma única vez após a hidratação (evita divergência SSR).
+  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     warmUpApi();
 
@@ -51,6 +53,7 @@ export default function AdminLoginPage() {
       window.history.replaceState({}, "", "/admin/login");
     }
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();

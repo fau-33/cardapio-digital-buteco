@@ -121,7 +121,6 @@ export class AuthService {
       const mxRecords = await dns.promises.resolveMx(domain);
       const hasValidMx =
         Array.isArray(mxRecords) &&
-        mxRecords.length > 0 &&
         mxRecords.some(
           (record) =>
             Boolean(record?.exchange) &&

@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
+import { createValidationPipe } from './common/validation/validation.js';
 
 // Variáveis obrigatórias: sem elas a API não deve subir.
 // (O ConfigModule já carregou o .env ao importar o AppModule.)
@@ -19,6 +20,7 @@ function assertRequiredEnv() {
 async function bootstrap() {
   assertRequiredEnv();
   const app = await NestFactory.create(AppModule);
+  app.useGlobalPipes(createValidationPipe());
 
   const allowedOrigins = Array.from(
     new Set(

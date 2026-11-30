@@ -4,7 +4,12 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Category, Product, User } from "@/types";
-import { apiFetch, uploadProductImage, warmUpApi } from "@/lib/api";
+import {
+  apiFetch,
+  isUnauthorizedError,
+  uploadProductImage,
+  warmUpApi,
+} from "@/lib/api";
 import { MENU_CACHE_KEY } from "@/lib/menuCache";
 import { getProductImageAlt, getProductImageUrl } from "@/lib/productImage";
 import {
@@ -99,15 +104,24 @@ export default function AdminDashboardPage() {
   // Estado de ação rápida por linha
   const [busyId, setBusyId] = useState<string | null>(null);
 
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const showToast = (type: "success" | "error", text: string) => {
     if (type === "success" && typeof window !== "undefined") {
       localStorage.removeItem(MENU_CACHE_KEY);
     }
     setFeedback({ type, text });
-    setTimeout(() => {
+    if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    toastTimeoutRef.current = setTimeout(() => {
       setFeedback((prev) => (prev?.text === text ? null : prev));
     }, 4000);
   };
+
+  useEffect(() => {
+    return () => {
+      if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
+    };
+  }, []);
 
   // 1. Verifica token (inclusive captura ?token= vindo do callback OAuth) e carrega os dados
   useEffect(() => {
@@ -176,7 +190,7 @@ export default function AdminDashboardPage() {
         if (cancelled) return;
         const message =
           err instanceof Error ? err.message : "Erro ao carregar dados.";
-        if (message.includes("401")) {
+        if (isUnauthorizedError(err)) {
           localStorage.removeItem("admin_token");
           router.replace("/admin/login");
           return;

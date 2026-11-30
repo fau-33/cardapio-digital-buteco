@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Category } from "@/types";
 import { apiFetch, warmUpApi } from "@/lib/apiFetch";
 import {
@@ -36,43 +36,58 @@ function resolveSelectedCategoryId(
   return nextCategories[0].id;
 }
 
+type MenuState = {
+  categories: Category[];
+  selectedCategoryId: string | null;
+};
+
+const INITIAL_MENU_STATE: MenuState = {
+  categories: INITIAL_MENU_CATEGORIES,
+  selectedCategoryId: INITIAL_MENU_CATEGORIES[0]?.id ?? null,
+};
+
+function applyMenu(prev: MenuState, nextCategories: Category[]): MenuState {
+  return {
+    categories: nextCategories,
+    selectedCategoryId: resolveSelectedCategoryId(
+      nextCategories,
+      prev.categories,
+      prev.selectedCategoryId
+    ),
+  };
+}
+
 export default function HomePage() {
-  const [categories, setCategories] = useState<Category[]>(
-    INITIAL_MENU_CATEGORIES
-  );
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(
-    INITIAL_MENU_CATEGORIES[0]?.id ?? null
-  );
+  const [{ categories, selectedCategoryId }, setMenu] =
+    useState<MenuState>(INITIAL_MENU_STATE);
+
+  const setSelectedCategoryId = useCallback((id: string) => {
+    setMenu((prev) => ({ ...prev, selectedCategoryId: id }));
+  }, []);
 
   useEffect(() => {
+    let cancelled = false;
+
     // 1. Dispara warm-up silencioso na raiz da API
     warmUpApi();
 
-    // 2. Carrega imediatamente a última versão salva no localStorage (Stale)
-    const cached = getCachedMenu();
-    if (cached && cached.length > 0) {
-      setCategories((prev) => {
-        setSelectedCategoryId((prevId) =>
-          resolveSelectedCategoryId(cached, prev, prevId)
-        );
-        return cached;
-      });
-    }
-
-    // 3. Revalida em background no backend (While-Revalidate) sem travar a tela
-    let cancelled = false;
     async function revalidateMenu() {
+      // 2. Aplica a última versão salva no localStorage (Stale). A leitura só pode
+      // ocorrer após a hidratação para não divergir do HTML gerado no servidor.
+      await Promise.resolve();
+      if (cancelled) return;
+      const cached = getCachedMenu();
+      if (cached && cached.length > 0) {
+        setMenu((prev) => applyMenu(prev, cached));
+      }
+
+      // 3. Revalida em background no backend (While-Revalidate) sem travar a tela
       try {
         const freshData = await apiFetch<Category[]>("/categories/menu");
         if (cancelled) return;
         if (Array.isArray(freshData) && freshData.length > 0) {
           saveMenuToCache(freshData);
-          setCategories((prev) => {
-            setSelectedCategoryId((prevId) =>
-              resolveSelectedCategoryId(freshData, prev, prevId)
-            );
-            return freshData;
-          });
+          setMenu((prev) => applyMenu(prev, freshData));
         }
       } catch {
         // Mantém o cardápio instantâneo (cache/fallback) visível sem erro para o cliente
