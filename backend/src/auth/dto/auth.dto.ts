@@ -8,11 +8,20 @@ export class LoginDto {
 
   @IsString({ message: 'A senha é obrigatória.' })
   @IsNotEmpty({ message: 'A senha é obrigatória.' })
-  @MaxLength(128)
   password: string;
 }
 
-export class RegisterDto extends LoginDto {
+export class RegisterDto {
+  @IsString({ message: 'O e-mail é obrigatório.' })
+  @IsNotEmpty({ message: 'O e-mail é obrigatório.' })
+  @MaxLength(255)
+  email: string;
+
+  @IsString({ message: 'A senha é obrigatória.' })
+  @IsNotEmpty({ message: 'A senha é obrigatória.' })
+  @MaxLength(128)
+  password: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(255)
