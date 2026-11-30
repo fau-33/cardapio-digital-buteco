@@ -21,6 +21,7 @@ export default function AdminLoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [oauthNotice, setOauthNotice] = useState("");
+  const [redirectTo, setRedirectTo] = useState("/admin/dashboard");
 
   useEffect(() => {
     warmUpApi();
@@ -28,6 +29,15 @@ export default function AdminLoginPage() {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const errorParam = params.get("error");
+    const redirectParam = params.get("redirect");
+
+    if (
+      redirectParam &&
+      redirectParam.startsWith("/admin/") &&
+      !redirectParam.startsWith("/admin/login")
+    ) {
+      setRedirectTo(redirectParam);
+    }
 
     if (errorParam === "google_not_configured") {
       setOauthNotice(
@@ -76,7 +86,7 @@ export default function AdminLoginPage() {
         localStorage.setItem("admin_user", JSON.stringify(data.admin));
       }
 
-      router.push("/admin/dashboard");
+      router.push(redirectTo);
     } catch (err: unknown) {
       const msg =
         err instanceof Error

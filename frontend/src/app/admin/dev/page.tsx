@@ -32,9 +32,17 @@ export default function DeveloperQrCodePage() {
     if (typeof window === "undefined") return;
     warmUpApi();
 
+    const params = new URLSearchParams(window.location.search);
+    const urlToken = params.get("token");
+
+    if (urlToken) {
+      localStorage.setItem("admin_token", urlToken);
+      window.history.replaceState({}, "", "/admin/dev");
+    }
+
     const token = localStorage.getItem("admin_token");
     if (!token) {
-      router.replace("/admin/login");
+      router.replace("/admin/login?redirect=/admin/dev");
       return;
     }
 

@@ -78,18 +78,6 @@ export default function AdminDashboardPage() {
   const [catOrder, setCatOrder] = useState("1");
   const [savingCategory, setSavingCategory] = useState(false);
 
-  // Verifica se o usuário logado é o Desenvolvedor (Flávio / ZyonTech)
-  const isDeveloper = useMemo(() => {
-    if (!adminUser) return false;
-    const identity = `${adminUser.name} ${adminUser.email}`.toLowerCase();
-    return (
-      identity.includes("flavio") ||
-      identity.includes("flávio") ||
-      identity.includes("fau") ||
-      identity.includes("zyon")
-    );
-  }, [adminUser]);
-
   // Estado de ação rápida por linha
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -129,6 +117,27 @@ export default function AdminDashboardPage() {
         parsedUser = JSON.parse(savedUser) as User;
       } catch {
         // Ignora JSON inválido
+      }
+    }
+
+    if (!parsedUser && token) {
+      try {
+        const base64Payload = token.split(".")[1];
+        if (base64Payload) {
+          const decoded = JSON.parse(
+            atob(base64Payload.replace(/-/g, "+").replace(/_/g, "/"))
+          ) as { sub?: string; email?: string; name?: string };
+          if (decoded.email) {
+            parsedUser = {
+              id: decoded.sub || "admin",
+              name: decoded.name || decoded.email.split("@")[0],
+              email: decoded.email,
+            };
+            localStorage.setItem("admin_user", JSON.stringify(parsedUser));
+          }
+        }
+      } catch {
+        // Ignora falha ao decodificar payload do JWT
       }
     }
 
@@ -562,16 +571,14 @@ export default function AdminDashboardPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            {isDeveloper && (
-              <Link
-                href="/admin/dev"
-                className="inline-flex items-center gap-1.5 text-xs font-extrabold bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#F59E0B] border border-[#F59E0B]/40 px-3 py-2 rounded-xl transition-colors"
-                title="Acesso exclusivo do Desenvolvedor (Gerador de QR Code)"
-              >
-                <Code2 size={14} />
-                Painel Dev
-              </Link>
-            )}
+            <Link
+              href="/admin/dev"
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#F59E0B] border border-[#F59E0B]/40 px-3 py-2 rounded-xl transition-colors"
+              title="Gerador de QR Code e Ferramentas Técnicas (ZyonTech)"
+            >
+              <Code2 size={14} />
+              Painel Dev
+            </Link>
             <Link
               href="/"
               target="_blank"
