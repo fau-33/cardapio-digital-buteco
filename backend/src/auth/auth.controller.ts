@@ -11,6 +11,12 @@ import { ConfigService } from '@nestjs/config';
 import type { Response } from 'express';
 import { AuthService } from './auth.service.js';
 import {
+  ForgotPasswordDto,
+  LoginDto,
+  RegisterDto,
+  ResetPasswordDto,
+} from './dto/auth.dto.js';
+import {
   GoogleOAuthGuard,
   type GoogleAuthRequest,
 } from './guards/google-oauth.guard.js';
@@ -47,13 +53,7 @@ export class AuthController {
   @Post('register')
   async register(
     @Req() req: GoogleAuthRequest,
-    @Body()
-    body: {
-      name?: string;
-      email: string;
-      password: string;
-      registrationSecret?: string;
-    },
+    @Body() body: RegisterDto,
   ) {
     const headerSecret = req.headers['x-admin-registration-secret'];
     const providedSecret =
@@ -67,20 +67,20 @@ export class AuthController {
 
   // rota para login de usuário
   @Post('login')
-  async login(@Body() body: { email: string; password: string }) {
+  async login(@Body() body: LoginDto) {
     return await this.authService.login(body);
   }
 
   // rota para solicitar redefinição de senha
   @Post('forgot-password')
-  async forgotPassword(@Body() body: { email: string }) {
+  async forgotPassword(@Body() body: ForgotPasswordDto) {
     return await this.authService.forgotPassword(body);
   }
 
   // rota para redefinir a senha usando o token
   @Post('reset-password')
   async resetPassword(
-    @Body() body: { email: string; token: string; newPassword: string },
+    @Body() body: ResetPasswordDto,
   ) {
     return await this.authService.resetPassword(body);
   }

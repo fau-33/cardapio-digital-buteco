@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { CategoriesService } from './categories.service.js';
+import { CreateCategoryDto, UpdateCategoryDto } from './dto/category.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 
 @Controller('categories')
@@ -31,7 +32,7 @@ export class CategoriesController {
   // 🔒 PROTEGIDO: Criar nova categoria
   @UseGuards(JwtAuthGuard)
   @Post()
-  async create(@Body() body: { name: string; order?: number | string }) {
+  async create(@Body() body: CreateCategoryDto) {
     return await this.categoriesService.create(body);
   }
 
@@ -40,7 +41,7 @@ export class CategoriesController {
   @Put(':id')
   async update(
     @Param('id') id: string,
-    @Body() body: { name?: string; order?: number | string },
+    @Body() body: UpdateCategoryDto,
   ) {
     return await this.categoriesService.update(id, body);
   }
@@ -50,7 +51,7 @@ export class CategoriesController {
   @Patch(':id')
   async patch(
     @Param('id') id: string,
-    @Body() body: { name?: string; order?: number | string },
+    @Body() body: UpdateCategoryDto,
   ) {
     return await this.categoriesService.update(id, body);
   }

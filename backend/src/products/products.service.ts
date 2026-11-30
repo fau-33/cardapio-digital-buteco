@@ -1,9 +1,27 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { DRIZZLE } from '../database/database.provider.js';
 import { NeonHttpDatabase } from 'drizzle-orm/neon-http';
 import * as schema from '../db/schema.js';
 import * as crypto from 'crypto';
 import { and, asc, eq } from 'drizzle-orm';
+import {
+  isForeignKeyViolation,
+  omitUndefined,
+} from '../common/validation/validation.js';
+
+const CATEGORY_NOT_FOUND_MESSAGE = 'A categoria informada não existe.';
+
+function rethrowCategoryViolation(error: unknown): never {
+  if (isForeignKeyViolation(error)) {
+    throw new BadRequestException(CATEGORY_NOT_FOUND_MESSAGE);
+  }
+  throw error;
+}
 
 export type UpdateProductInput = {
   name?: string;
@@ -74,7 +92,8 @@ export class ProductsService {
         isNovelty: data.isNovelty ?? false,
         isActive: data.isActive ?? true,
       })
-      .returning();
+      .returning()
+      .catch(rethrowCategoryViolation);
 
     return newProduct;
   }
@@ -82,7 +101,7 @@ export class ProductsService {
   // Atualizar um produto pelo ID (ex: mudar preço, nome, novidade ou disponibilidade)
   async update(id: string, data: UpdateProductInput) {
     const normalizedData: UpdateProductInput = {
-      ...data,
+      ...omitUndefined(data),
       ...(data.imageUrl !== undefined && {
         imageUrl: data.imageUrl?.trim() || null,
       }),
@@ -92,7 +111,8 @@ export class ProductsService {
       .update(schema.products)
       .set(normalizedData)
       .where(eq(schema.products.id, id))
-      .returning();
+      .returning()
+      .catch(rethrowCategoryViolation);
 
     if (!updatedProduct) {
       throw new NotFoundException('Produto não encontrado.');

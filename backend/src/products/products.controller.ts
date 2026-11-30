@@ -15,6 +15,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import 'multer';
 import { ProductsService } from './products.service.js';
+import { CreateProductDto, UpdateProductDto } from './dto/product.dto.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { CloudinaryService } from '../upload/cloudinary.service.js';
 
@@ -30,7 +31,7 @@ export class ProductsController {
   @Post('upload-image')
   @UseInterceptors(
     FileInterceptor('file', {
-      limits: { fileSize: 15 * 1024 * 1024 }, // Até 15MB (fotos diretas da câmera do celular)
+      limits: { fileSize: 15 * 1024 * 1024, files: 1 }, // Até 15MB (fotos diretas da câmera do celular)
       fileFilter: (_req, file, callback) => {
         if (!file.mimetype.startsWith('image/')) {
           return callback(
@@ -74,16 +75,7 @@ export class ProductsController {
   @UseGuards(JwtAuthGuard)
   @Post()
   async create(
-    @Body()
-    body: {
-      name: string;
-      description?: string;
-      price: string;
-      imageUrl?: string | null;
-      categoryId: string;
-      isNovelty?: boolean;
-      isActive?: boolean;
-    },
+    @Body() body: CreateProductDto,
   ) {
     return await this.productsService.create(body);
   }
@@ -93,16 +85,7 @@ export class ProductsController {
   @Put(':id')
   async update(
     @Param('id') id: string,
-    @Body()
-    body: {
-      name?: string;
-      description?: string;
-      price?: string;
-      imageUrl?: string | null;
-      categoryId?: string;
-      isNovelty?: boolean;
-      isActive?: boolean;
-    },
+    @Body() body: UpdateProductDto,
   ) {
     return await this.productsService.update(id, body);
   }
@@ -112,16 +95,7 @@ export class ProductsController {
   @Patch(':id')
   async patch(
     @Param('id') id: string,
-    @Body()
-    body: {
-      name?: string;
-      description?: string;
-      price?: string;
-      imageUrl?: string | null;
-      categoryId?: string;
-      isNovelty?: boolean;
-      isActive?: boolean;
-    },
+    @Body() body: UpdateProductDto,
   ) {
     return await this.productsService.update(id, body);
   }

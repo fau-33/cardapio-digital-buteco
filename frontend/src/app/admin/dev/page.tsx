@@ -57,6 +57,8 @@ export default function DeveloperQrCodePage() {
       return;
     }
 
+    // Verificação de token só é possível no cliente, após a hidratação.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setAuthChecked(true);
   }, [router]);
 
