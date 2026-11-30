@@ -20,6 +20,7 @@ import {
   Scissors,
 } from "lucide-react";
 import { API_URL, warmUpApi } from "@/lib/api";
+import { isAuthenticatedDeveloper } from "@/lib/devAccess";
 import {
   OFFICIAL_MENU_URL,
   SHORT_MENU_DOMAIN,
@@ -57,7 +58,12 @@ export default function DeveloperQrCodePage() {
       return;
     }
 
-    // Verificação de token só é possível no cliente, após a hidratação.
+    if (!isAuthenticatedDeveloper()) {
+      router.replace("/admin/dashboard");
+      return;
+    }
+
+    // Verificação de token e permissão de desenvolvedor só é possível no cliente, após a hidratação.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setAuthChecked(true);
   }, [router]);

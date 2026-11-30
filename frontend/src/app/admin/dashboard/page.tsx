@@ -11,6 +11,10 @@ import {
   warmUpApi,
 } from "@/lib/api";
 import { MENU_CACHE_KEY } from "@/lib/menuCache";
+import {
+  isDeveloperEmail,
+  resolveAuthenticatedAdminUser,
+} from "@/lib/devAccess";
 import { getProductImageAlt, getProductImageUrl } from "@/lib/productImage";
 import {
   OFFICIAL_MENU_URL,
@@ -142,36 +146,7 @@ export default function AdminDashboardPage() {
       return;
     }
 
-    let parsedUser: User | null = null;
-    const savedUser = localStorage.getItem("admin_user");
-    if (savedUser) {
-      try {
-        parsedUser = JSON.parse(savedUser) as User;
-      } catch {
-        // Ignora JSON inválido
-      }
-    }
-
-    if (!parsedUser && token) {
-      try {
-        const base64Payload = token.split(".")[1];
-        if (base64Payload) {
-          const decoded = JSON.parse(
-            atob(base64Payload.replace(/-/g, "+").replace(/_/g, "/"))
-          ) as { sub?: string; email?: string; name?: string };
-          if (decoded.email) {
-            parsedUser = {
-              id: decoded.sub || "admin",
-              name: decoded.name || decoded.email.split("@")[0],
-              email: decoded.email,
-            };
-            localStorage.setItem("admin_user", JSON.stringify(parsedUser));
-          }
-        }
-      } catch {
-        // Ignora falha ao decodificar payload do JWT
-      }
-    }
+    const parsedUser = resolveAuthenticatedAdminUser();
 
     let cancelled = false;
 
@@ -612,14 +587,16 @@ export default function AdminDashboardPage() {
               <QrCode size={14} />
               QR Code Mesas
             </button>
-            <Link
-              href="/admin/dev"
-              className="inline-flex items-center gap-1.5 text-xs font-extrabold bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#F59E0B] border border-[#F59E0B]/40 px-3 py-2 rounded-xl transition-colors"
-              title="Gerador de QR Code e Ferramentas Técnicas (ZyonTech)"
-            >
-              <Code2 size={14} />
-              Painel Dev
-            </Link>
+            {isDeveloperEmail(adminUser?.email) && (
+              <Link
+                href="/admin/dev"
+                className="inline-flex items-center gap-1.5 text-xs font-extrabold bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#F59E0B] border border-[#F59E0B]/40 px-3 py-2 rounded-xl transition-colors"
+                title="Gerador de QR Code e Ferramentas Técnicas (ZyonTech)"
+              >
+                <Code2 size={14} />
+                Painel Dev
+              </Link>
+            )}
             <Link
               href="/"
               target="_blank"
@@ -1548,17 +1525,19 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* Rodapé Técnico Discreto c/ Atalho para o Desenvolvedor */}
-      <footer className="relative z-10 max-w-6xl mx-auto px-4 pt-12 text-center">
-        <Link
-          href="/admin/dev"
-          className="inline-flex items-center gap-1.5 text-[11px] text-zinc-600 hover:text-zinc-400 transition-colors"
-          title="Área Técnica ZyonTech (Gerador de QR Code)"
-        >
-          <Code2 size={12} />
-          <span>ZyonTech • Flávio Félix (Dev Tools)</span>
-        </Link>
-      </footer>
+      {/* Rodapé Técnico Discreto c/ Atalho Exclusivo para o Desenvolvedor */}
+      {isDeveloperEmail(adminUser?.email) && (
+        <footer className="relative z-10 max-w-6xl mx-auto px-4 pt-12 text-center">
+          <Link
+            href="/admin/dev"
+            className="inline-flex items-center gap-1.5 text-[11px] text-zinc-600 hover:text-zinc-400 transition-colors"
+            title="Área Técnica ZyonTech (Gerador de QR Code)"
+          >
+            <Code2 size={12} />
+            <span>ZyonTech • Flávio Félix (Dev Tools)</span>
+          </Link>
+        </footer>
+      )}
     </main>
   );
 }

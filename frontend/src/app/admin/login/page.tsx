@@ -8,7 +8,6 @@ import {
   Loader2,
   ArrowLeft,
   AlertTriangle,
-  Code2,
 } from "lucide-react";
 import Link from "next/link";
 import { API_URL, warmUpApi } from "@/lib/api";
@@ -252,8 +251,8 @@ export default function AdminLoginPage() {
           </button>
         </form>
 
-        {/* Link claro para Cadastro + Atalho Discreto do Desenvolvedor */}
-        <div className="mt-6 pt-5 border-t border-[#27272A]/60 text-center space-y-3">
+        {/* Link claro para Cadastro */}
+        <div className="mt-6 pt-5 border-t border-[#27272A]/60 text-center">
           <p className="text-xs text-zinc-400">
             Não tem conta?{" "}
             <Link
@@ -263,17 +262,6 @@ export default function AdminLoginPage() {
               Cadastre-se
             </Link>
           </p>
-
-          <div className="pt-1">
-            <Link
-              href="/admin/dev"
-              className="inline-flex items-center gap-1.5 text-[11px] text-zinc-600 hover:text-zinc-400 transition-colors"
-              title="Acesso exclusivo ZyonTech / Desenvolvedor"
-            >
-              <Code2 size={12} />
-              <span>ZyonTech Dev Tools</span>
-            </Link>
-          </div>
         </div>
       </div>
     </main>
