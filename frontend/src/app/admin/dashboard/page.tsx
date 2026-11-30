@@ -8,6 +8,13 @@ import { apiFetch, uploadProductImage, warmUpApi } from "@/lib/api";
 import { MENU_CACHE_KEY } from "@/lib/menuCache";
 import { getProductImageAlt, getProductImageUrl } from "@/lib/productImage";
 import {
+  OFFICIAL_MENU_URL,
+  SHORT_MENU_DOMAIN,
+  getQrCodeImageUrl,
+  generateTablePlaquePngBlob,
+  printTablePlaque,
+} from "@/lib/qrPlaque";
+import {
   Plus,
   Pencil,
   Trash2,
@@ -29,6 +36,10 @@ import {
   Code2,
   Camera,
   Upload,
+  QrCode,
+  Download,
+  Printer,
+  Smartphone,
 } from "lucide-react";
 
 type TabType = "products" | "categories";
@@ -77,6 +88,11 @@ export default function AdminDashboardPage() {
   const [catName, setCatName] = useState("");
   const [catOrder, setCatOrder] = useState("1");
   const [savingCategory, setSavingCategory] = useState(false);
+
+  // Modal de Plaquinha de Mesa (QR Code Cardápio Digital)
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [downloadingPlaque, setDownloadingPlaque] = useState(false);
+  const [printingPlaque, setPrintingPlaque] = useState(false);
 
   // Estado de ação rápida por linha
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -570,7 +586,16 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={() => setQrModalOpen(true)}
+              className="inline-flex items-center gap-1.5 text-xs font-extrabold bg-[#F59E0B] hover:bg-[#d9822b] text-black px-3 py-2 rounded-xl transition-colors shadow-md shadow-amber-500/15 cursor-pointer"
+              title="Visualizar e baixar Plaquinha de Mesa com QR Code do Cardápio Digital"
+            >
+              <QrCode size={14} />
+              QR Code Mesas
+            </button>
             <Link
               href="/admin/dev"
               className="inline-flex items-center gap-1.5 text-xs font-extrabold bg-[#F59E0B]/15 hover:bg-[#F59E0B]/25 text-[#F59E0B] border border-[#F59E0B]/40 px-3 py-2 rounded-xl transition-colors"
@@ -1289,6 +1314,156 @@ export default function AdminDashboardPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* ================= MODAL DE PLAQUINHA DE MESA (QR CODE) ================= */}
+      {qrModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#18181B] border border-[#27272A] rounded-2xl max-w-lg w-full p-5 sm:p-6 space-y-5 shadow-2xl my-auto">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <QrCode size={18} className="text-[#F59E0B]" />
+                <h2 className="text-base font-extrabold uppercase tracking-wide text-white">
+                  Plaquinha de Mesa • Cardápio Digital
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQrModalOpen(false)}
+                className="text-zinc-400 hover:text-white p-1"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Pré-visualização da Plaquinha de Mesa */}
+            <div className="flex justify-center">
+              <div className="bg-white p-3 rounded-3xl shadow-2xl">
+                <div className="w-68 sm:w-76 bg-[#0D0D0D] border-4 border-[#F59E0B] rounded-2xl p-4 sm:p-5 flex flex-col items-center text-center">
+                  <span className="text-lg font-black uppercase tracking-wider text-[#F59E0B]">
+                    BUTECO DO PAPÁ
+                  </span>
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-300 mt-0.5">
+                    Petiscos • Cervejas Geladas • Drinks
+                  </span>
+
+                  <div className="mt-2.5 w-full bg-[#F59E0B] text-[#0D0D0D] font-black text-sm uppercase tracking-wider py-1.5 px-3 rounded-xl shadow">
+                    CARDÁPIO DIGITAL
+                  </div>
+
+                  <div className="mt-3 bg-white p-2.5 rounded-2xl border-2 border-[#F59E0B]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={getQrCodeImageUrl(OFFICIAL_MENU_URL)}
+                      alt={`QR Code Cardápio Digital - ${OFFICIAL_MENU_URL}`}
+                      width={200}
+                      height={200}
+                      className="w-44 h-44 sm:w-48 sm:h-48 object-contain"
+                    />
+                  </div>
+
+                  <div className="mt-3 space-y-0.5">
+                    <p className="text-xs font-extrabold text-white flex items-center justify-center gap-1">
+                      <Smartphone size={13} className="text-[#F59E0B] shrink-0" />
+                      <span>Aponte a câmera do seu celular</span>
+                    </p>
+                    <p className="text-[11px] font-extrabold text-[#F59E0B]">
+                      para acessar nosso cardápio completo!
+                    </p>
+                  </div>
+
+                  <div className="mt-2.5 w-full bg-[#18181B] border border-[#27272A] rounded-lg py-1 px-2">
+                    <span className="text-[10px] font-mono font-bold text-zinc-400">
+                      {SHORT_MENU_DOMAIN}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2.5">
+              <button
+                type="button"
+                disabled={downloadingPlaque}
+                onClick={async () => {
+                  setDownloadingPlaque(true);
+                  try {
+                    const blob = await generateTablePlaquePngBlob(
+                      OFFICIAL_MENU_URL
+                    );
+                    const blobUrl = URL.createObjectURL(blob);
+                    const link = document.createElement("a");
+                    link.href = blobUrl;
+                    link.download =
+                      "plaquinha-mesa-cardapio-digital-buteco-do-papa.png";
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+                    URL.revokeObjectURL(blobUrl);
+                    showToast(
+                      "success",
+                      "Plaquinha de Mesa (Cardápio Digital) baixada em alta resolução!"
+                    );
+                  } catch {
+                    window.open(
+                      getQrCodeImageUrl(OFFICIAL_MENU_URL),
+                      "_blank",
+                      "noopener,noreferrer"
+                    );
+                  } finally {
+                    setDownloadingPlaque(false);
+                  }
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 bg-[#F59E0B] hover:bg-[#d9822b] text-black font-extrabold uppercase text-xs tracking-wider py-3.5 px-5 rounded-xl transition-all shadow-lg shadow-amber-500/15 disabled:opacity-50 cursor-pointer"
+              >
+                {downloadingPlaque ? (
+                  <>
+                    <Loader2 size={15} className="animate-spin" /> Gerando
+                    Plaquinha PNG...
+                  </>
+                ) : (
+                  <>
+                    <Download size={15} /> Baixar Plaquinha de Mesa (PNG Alta
+                    Resolução)
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={printingPlaque}
+                onClick={async () => {
+                  setPrintingPlaque(true);
+                  try {
+                    await printTablePlaque(OFFICIAL_MENU_URL);
+                  } catch (err: unknown) {
+                    showToast(
+                      "error",
+                      err instanceof Error
+                        ? err.message
+                        : "Erro ao abrir janela de impressão."
+                    );
+                  } finally {
+                    setPrintingPlaque(false);
+                  }
+                }}
+                className="w-full inline-flex items-center justify-center gap-2 bg-[#0D0D0D] hover:bg-[#27272A] text-white border border-[#27272A] font-extrabold uppercase text-xs tracking-wider py-3 px-5 rounded-xl transition-all disabled:opacity-50 cursor-pointer"
+              >
+                {printingPlaque ? (
+                  <>
+                    <Loader2 size={15} className="animate-spin text-[#F59E0B]" />
+                    Preparando Impressão...
+                  </>
+                ) : (
+                  <>
+                    <Printer size={15} className="text-[#F59E0B]" /> Imprimir
+                    Plaquinha de Mesa / PDF
+                  </>
+                )}
+              </button>
+            </div>
           </div>
         </div>
       )}

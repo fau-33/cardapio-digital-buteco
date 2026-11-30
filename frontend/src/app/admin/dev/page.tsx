@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   QrCode,
   Download,
+  Printer,
   Copy,
   Check,
   ShieldCheck,
@@ -15,17 +16,24 @@ import {
   Loader2,
   LayoutDashboard,
   Server,
+  Smartphone,
 } from "lucide-react";
 import { API_URL, warmUpApi } from "@/lib/api";
-
-const OFFICIAL_MENU_URL =
-  process.env.NEXT_PUBLIC_SITE_URL || "https://cardapio-buteco-papa.vercel.app";
+import {
+  OFFICIAL_MENU_URL,
+  SHORT_MENU_DOMAIN,
+  getQrCodeImageUrl,
+  generateTablePlaquePngBlob,
+  printTablePlaque,
+} from "@/lib/qrPlaque";
 
 export default function DeveloperQrCodePage() {
   const router = useRouter();
   const [authChecked, setAuthChecked] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [downloadingQr, setDownloadingQr] = useState(false);
+  const [downloadingPlaque, setDownloadingPlaque] = useState(false);
+  const [printingPlaque, setPrintingPlaque] = useState(false);
+  const [downloadingRawQr, setDownloadingRawQr] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   useEffect(() => {
@@ -57,9 +65,7 @@ export default function DeveloperQrCodePage() {
     );
   }
 
-  const qrCodeImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&format=png&margin=20&ecc=H&data=${encodeURIComponent(
-    OFFICIAL_MENU_URL
-  )}`;
+  const qrCodeImageUrl = getQrCodeImageUrl(OFFICIAL_MENU_URL);
 
   const showNotice = (msg: string) => {
     setFeedback(msg);
@@ -79,8 +85,46 @@ export default function DeveloperQrCodePage() {
     }
   };
 
-  const handleDownloadQrCode = async () => {
-    setDownloadingQr(true);
+  const handleDownloadPlaque = async () => {
+    setDownloadingPlaque(true);
+    try {
+      const blob = await generateTablePlaquePngBlob(OFFICIAL_MENU_URL);
+      const blobUrl = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = "plaquinha-mesa-cardapio-digital-buteco-do-papa.png";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(blobUrl);
+      showNotice(
+        "Plaquinha de Mesa (Cardápio Digital • 1200×1650 PNG) baixada!"
+      );
+    } catch {
+      window.open(qrCodeImageUrl, "_blank", "noopener,noreferrer");
+    } finally {
+      setDownloadingPlaque(false);
+    }
+  };
+
+  const handlePrintPlaque = async () => {
+    setPrintingPlaque(true);
+    try {
+      await printTablePlaque(OFFICIAL_MENU_URL);
+      showNotice("Janela de impressão da plaquinha de mesa aberta!");
+    } catch (err: unknown) {
+      showNotice(
+        err instanceof Error
+          ? err.message
+          : "Não foi possível abrir a impressão."
+      );
+    } finally {
+      setPrintingPlaque(false);
+    }
+  };
+
+  const handleDownloadRawQrCode = async () => {
+    setDownloadingRawQr(true);
     try {
       const response = await fetch(qrCodeImageUrl);
       if (!response.ok) throw new Error("Falha ao gerar arquivo PNG.");
@@ -88,16 +132,16 @@ export default function DeveloperQrCodePage() {
       const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = blobUrl;
-      link.download = "qrcode-cardapio-buteco-do-papa-alta-resolucao.png";
+      link.download = "qrcode-puro-cardapio-buteco-do-papa-1000x1000.png";
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(blobUrl);
-      showNotice("QR Code em alta resolução (1000x1000 PNG) baixado!");
+      showNotice("QR Code puro (1000×1000 PNG) baixado!");
     } catch {
       window.open(qrCodeImageUrl, "_blank", "noopener,noreferrer");
     } finally {
-      setDownloadingQr(false);
+      setDownloadingRawQr(false);
     }
   };
 
@@ -120,7 +164,7 @@ export default function DeveloperQrCodePage() {
                 </span>
               </div>
               <p className="text-xs text-zinc-400">
-                Gerador Oficial de QR Code para Impressão Gráfica e Ferramentas Técnicas
+                Gerador Oficial de Plaquinha de Mesa (Cardápio Digital) e Ferramentas Técnicas
               </p>
             </div>
           </div>
@@ -151,25 +195,54 @@ export default function DeveloperQrCodePage() {
       )}
 
       <div className="max-w-4xl mx-auto px-4 pt-8 space-y-6">
-        {/* Card Principal: Gerador de QR Code Oficial */}
+        {/* Card Principal: Gerador de Plaquinha de Mesa com QR Code Oficial */}
         <section className="bg-[#18181B] border border-[#27272A] rounded-2xl p-6 sm:p-8 shadow-2xl">
           <div className="flex flex-col md:flex-row items-center gap-8">
-            {/* Pré-visualização imediata do QR Code */}
-            <div className="flex flex-col items-center justify-center bg-white rounded-2xl p-6 shadow-inner shrink-0">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={qrCodeImageUrl}
-                alt={`QR Code permanente para ${OFFICIAL_MENU_URL}`}
-                width={260}
-                height={260}
-                className="w-60 h-60 sm:w-64 sm:h-64 object-contain"
-              />
-              <span className="mt-3 text-xs font-extrabold uppercase tracking-widest text-zinc-900">
-                Buteco do Papá • Cardápio Digital
-              </span>
-              <span className="mt-1 text-[10px] font-semibold text-zinc-500">
-                PNG 1000×1000px • Correção de Erro Alta (ECC H)
-              </span>
+            {/* Pré-visualização fiel da Plaquinha de Mesa do Cardápio Digital */}
+            <div className="bg-white p-3 rounded-3xl shadow-2xl shrink-0">
+              <div className="w-72 sm:w-80 bg-[#0D0D0D] border-4 border-[#F59E0B] rounded-2xl p-5 flex flex-col items-center text-center shadow-inner">
+                <span className="text-lg sm:text-xl font-black uppercase tracking-wider text-[#F59E0B]">
+                  BUTECO DO PAPÁ
+                </span>
+                <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-300 mt-0.5">
+                  Petiscos • Cervejas Geladas • Drinks
+                </span>
+
+                {/* Faixa de alto contraste CARDÁPIO DIGITAL */}
+                <div className="mt-3 w-full bg-[#F59E0B] text-[#0D0D0D] font-black text-sm sm:text-base uppercase tracking-wider py-2 px-4 rounded-xl shadow-md">
+                  CARDÁPIO DIGITAL
+                </div>
+
+                {/* Moldura Branca do QR Code */}
+                <div className="mt-3.5 bg-white p-3 rounded-2xl border-2 border-[#F59E0B] shadow-md">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={qrCodeImageUrl}
+                    alt={`QR Code do Cardápio Digital - ${OFFICIAL_MENU_URL}`}
+                    width={220}
+                    height={220}
+                    className="w-48 h-48 sm:w-52 sm:h-52 object-contain"
+                  />
+                </div>
+
+                {/* Instrução curta e amigável */}
+                <div className="mt-3.5 space-y-0.5">
+                  <p className="text-xs font-extrabold text-white flex items-center justify-center gap-1.5">
+                    <Smartphone size={14} className="text-[#F59E0B] shrink-0" />
+                    <span>Aponte a câmera do seu celular</span>
+                  </p>
+                  <p className="text-[11px] font-extrabold text-[#F59E0B]">
+                    para acessar nosso cardápio completo!
+                  </p>
+                </div>
+
+                {/* Link curto no rodapé */}
+                <div className="mt-3 w-full bg-[#18181B] border border-[#27272A] rounded-lg py-1.5 px-2.5">
+                  <span className="text-[10px] font-mono font-bold text-zinc-400">
+                    {SHORT_MENU_DOMAIN}
+                  </span>
+                </div>
+              </div>
             </div>
 
             {/* Informações e Ações do QR Code */}
@@ -177,17 +250,16 @@ export default function DeveloperQrCodePage() {
               <div className="space-y-1.5">
                 <div className="inline-flex items-center gap-2 text-[#F59E0B] text-xs font-extrabold uppercase tracking-wider">
                   <QrCode size={16} />
-                  <span>Gerador Oficial de Produção</span>
+                  <span>Plaquinha de Mesa Pronta para Impressão</span>
                 </div>
                 <h2 className="text-xl font-black text-white uppercase tracking-wide">
-                  QR Code Permanente das Mesas
+                  QR Code • Cardápio Digital das Mesas
                 </h2>
                 <p className="text-xs text-zinc-400 leading-relaxed">
-                  Uso exclusivo da{" "}
-                  <strong className="text-white">ZyonTech (Flávio Félix)</strong>{" "}
-                  para geração e envio à gráfica. O administrador do bar gerencia
-                  apenas os itens e preços na Dashboard sem risco de alterar o
-                  endereço das mesas.
+                  Layout completo com identificação imediata de{" "}
+                  <strong className="text-[#F59E0B]">CARDÁPIO DIGITAL</strong>{" "}
+                  para displays acrílicos, adesivos ou plaquinhas plastificadas
+                  nas mesas do <strong className="text-white">Buteco do Papá</strong>.
                 </p>
               </div>
 
@@ -248,26 +320,65 @@ export default function DeveloperQrCodePage() {
                 </div>
               </div>
 
-              {/* Botão de Download em Alta Resolução */}
-              <div className="pt-2">
+              {/* Botões de Download da Plaquinha Completa + Impressão */}
+              <div className="pt-2 space-y-2.5">
                 <button
                   type="button"
-                  disabled={downloadingQr}
-                  onClick={handleDownloadQrCode}
+                  disabled={downloadingPlaque}
+                  onClick={handleDownloadPlaque}
                   className="w-full inline-flex items-center justify-center gap-2 bg-[#F59E0B] hover:bg-[#d9822b] text-black font-extrabold uppercase text-xs tracking-wider py-3.5 px-6 rounded-xl transition-all shadow-lg shadow-amber-500/15 disabled:opacity-50 cursor-pointer"
                 >
-                  {downloadingQr ? (
+                  {downloadingPlaque ? (
                     <>
-                      <Loader2 size={16} className="animate-spin" /> Gerando PNG
-                      1000×1000px...
+                      <Loader2 size={16} className="animate-spin" /> Montando
+                      Plaquinha de Mesa (PNG Alta Resolução)...
                     </>
                   ) : (
                     <>
-                      <Download size={16} /> Baixar QR Code para Impressão Gráfica
-                      (PNG 1000×1000)
+                      <Download size={16} /> Baixar Plaquinha de Mesa Completa
+                      (PNG Alta Resolução)
                     </>
                   )}
                 </button>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    disabled={printingPlaque}
+                    onClick={handlePrintPlaque}
+                    className="inline-flex items-center justify-center gap-2 bg-[#0D0D0D] hover:bg-[#27272A] text-white border border-[#27272A] font-extrabold uppercase text-xs tracking-wider py-3 px-4 rounded-xl transition-all disabled:opacity-50 cursor-pointer"
+                  >
+                    {printingPlaque ? (
+                      <>
+                        <Loader2 size={15} className="animate-spin text-[#F59E0B]" />
+                        Preparando...
+                      </>
+                    ) : (
+                      <>
+                        <Printer size={15} className="text-[#F59E0B]" />
+                        Imprimir / Salvar PDF
+                      </>
+                    )}
+                  </button>
+
+                  <button
+                    type="button"
+                    disabled={downloadingRawQr}
+                    onClick={handleDownloadRawQrCode}
+                    className="inline-flex items-center justify-center gap-2 bg-[#0D0D0D] hover:bg-[#27272A] text-zinc-300 border border-[#27272A] font-bold uppercase text-[11px] tracking-wider py-3 px-4 rounded-xl transition-all disabled:opacity-50 cursor-pointer"
+                  >
+                    {downloadingRawQr ? (
+                      <>
+                        <Loader2 size={14} className="animate-spin" /> Baixando...
+                      </>
+                    ) : (
+                      <>
+                        <QrCode size={14} className="text-[#F59E0B]" />
+                        Baixar só QR Code (1000×1000)
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
