@@ -8,7 +8,7 @@ import {
 
 const PRICE_REGEX = /^\d{1,8}(\.\d{1,2})?$/;
 const PRICE_MESSAGE =
-  'O preço deve ser um valor numérico positivo com até 2 casas decimais (ex.: "17.00").';
+  'O preço deve ser um valor positivo com até 8 dígitos inteiros e 2 casas decimais (ex.: "17.00").';
 
 export class CreateProductDto {
   @IsString({ message: 'O nome do produto é obrigatório.' })
