@@ -138,9 +138,10 @@ export class AuthService {
       throw new BadRequestException('E-mail já cadastrado no sistema.');
     }
 
-    // 3. Define o nome padrão a partir da parte inicial do e-mail (antes do @) caso não seja informado
+    // 3. Define o nome informado ou fallback a partir da parte inicial do e-mail (antes do @)
     const fallbackName = normalizedEmail.split('@')[0] || 'Administrador';
-    const finalName = data.name?.trim() || fallbackName;
+    const finalName =
+      data.name?.trim().replace(/\s+/g, ' ') || fallbackName;
 
     // 4. Criptografa a senha
     const hashedPassword = await bcrypt.hash(data.password, 10);
@@ -237,12 +238,35 @@ export class AuthService {
   }) {
     const normalizedEmail = (data.email ?? '').trim().toLowerCase();
 
+    const emailPrefix = normalizedEmail.split('@')[0] || '';
+    const googleName = data.name?.trim().replace(/\s+/g, ' ') || '';
+
     const [existingUser] = await this.db
       .select()
       .from(schema.users)
       .where(eq(schema.users.email, normalizedEmail));
 
     if (existingUser) {
+      const existingName = existingUser.name?.trim() || '';
+      const existingLooksLikeFallback =
+        !existingName ||
+        existingName.toLowerCase() === emailPrefix ||
+        existingName.toLowerCase() === 'administrador';
+
+      if (
+        existingLooksLikeFallback &&
+        googleName &&
+        googleName.toLowerCase() !== existingName.toLowerCase()
+      ) {
+        const [updatedUser] = await this.db
+          .update(schema.users)
+          .set({ name: googleName })
+          .where(eq(schema.users.id, existingUser.id))
+          .returning();
+
+        return updatedUser ?? { ...existingUser, name: googleName };
+      }
+
       return existingUser;
     }
 
@@ -262,14 +286,75 @@ export class AuthService {
       .insert(schema.users)
       .values({
         id: crypto.randomUUID(),
-        name:
-          data.name?.trim() || normalizedEmail.split('@')[0] || 'Administrador',
+        name: googleName || emailPrefix || 'Administrador',
         email: normalizedEmail,
         password: hashedPassword,
       })
       .returning();
 
     return newUser;
+  }
+
+  // Retorna o perfil atualizado do administrador autenticado
+  async getProfile(userId: string) {
+    const [user] = await this.db
+      .select({
+        id: schema.users.id,
+        name: schema.users.name,
+        email: schema.users.email,
+        createdAt: schema.users.createdAt,
+      })
+      .from(schema.users)
+      .where(eq(schema.users.id, userId));
+
+    if (!user) {
+      throw new UnauthorizedException('Administrador não encontrado.');
+    }
+
+    return {
+      admin: {
+        ...user,
+        createdAt: formatToBrazilTime(user.createdAt),
+      },
+    };
+  }
+
+  // Atualiza o nome de exibição do administrador autenticado e renova o JWT
+  async updateProfile(userId: string, data: { name: string }) {
+    const normalizedName = (data.name ?? '').trim().replace(/\s+/g, ' ');
+
+    if (normalizedName.length < 2) {
+      throw new BadRequestException(
+        'Informe um nome válido com pelo menos 2 caracteres.',
+      );
+    }
+
+    const [updatedUser] = await this.db
+      .update(schema.users)
+      .set({ name: normalizedName })
+      .where(eq(schema.users.id, userId))
+      .returning({
+        id: schema.users.id,
+        name: schema.users.name,
+        email: schema.users.email,
+        createdAt: schema.users.createdAt,
+      });
+
+    if (!updatedUser) {
+      throw new UnauthorizedException('Administrador não encontrado.');
+    }
+
+    const accessToken = this.generateAccessToken(updatedUser);
+    const formattedAdmin = {
+      ...updatedUser,
+      createdAt: formatToBrazilTime(updatedUser.createdAt),
+    };
+
+    return {
+      message: 'Nome atualizado com sucesso!',
+      accessToken,
+      admin: formattedAdmin,
+    };
   }
 
   // 1. Solicitar recuperação de senha

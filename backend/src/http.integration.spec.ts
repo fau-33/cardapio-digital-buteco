@@ -46,6 +46,8 @@ describe('API HTTP (controllers + guards + ValidationPipe)', () => {
   const authService = {
     register: vi.fn(),
     login: vi.fn(),
+    getProfile: vi.fn(),
+    updateProfile: vi.fn(),
     forgotPassword: vi.fn(),
     resetPassword: vi.fn(),
     generateAccessToken: vi.fn(),
@@ -341,6 +343,92 @@ describe('API HTTP (controllers + guards + ValidationPipe)', () => {
       );
       const [payload] = authService.register.mock.calls[0];
       expect(payload).not.toHaveProperty('registrationSecret');
+    });
+
+    it('POST /auth/register aceita o campo name junto com email e password', async () => {
+      authService.register.mockResolvedValue({
+        accessToken: 'jwt',
+        admin: {
+          id: 'u1',
+          name: 'Flávio Leandro',
+          email: 'fau_felix30@hotmail.com',
+        },
+      });
+
+      const res = await request(app.getHttpServer())
+        .post('/auth/register')
+        .send({
+          name: 'Flávio Leandro',
+          email: 'fau_felix30@hotmail.com',
+          password: '280283Df',
+        })
+        .expect(201);
+
+      expect(res.body.admin.name).toBe('Flávio Leandro');
+      expect(authService.register).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: 'Flávio Leandro',
+          email: 'fau_felix30@hotmail.com',
+          password: '280283Df',
+        }),
+      );
+    });
+
+    it('PATCH /auth/profile exige autenticação JWT (401)', async () => {
+      await request(app.getHttpServer())
+        .patch('/auth/profile')
+        .send({ name: 'Flávio Leandro' })
+        .expect(401);
+      expect(authService.updateProfile).not.toHaveBeenCalled();
+    });
+
+    it('PATCH /auth/profile rejeita nome vazio com 400', async () => {
+      await request(app.getHttpServer())
+        .patch('/auth/profile')
+        .set(auth())
+        .send({ name: '' })
+        .expect(400);
+      expect(authService.updateProfile).not.toHaveBeenCalled();
+    });
+
+    it('PATCH /auth/profile atualiza o nome do usuário autenticado', async () => {
+      authService.updateProfile.mockResolvedValue({
+        message: 'Nome atualizado com sucesso!',
+        accessToken: 'novo-jwt',
+        admin: {
+          id: 'u1',
+          name: 'Flávio Leandro',
+          email: 'admin@gmail.com',
+        },
+      });
+
+      const res = await request(app.getHttpServer())
+        .patch('/auth/profile')
+        .set(auth())
+        .send({ name: 'Flávio Leandro' })
+        .expect(200);
+
+      expect(res.body.admin.name).toBe('Flávio Leandro');
+      expect(authService.updateProfile).toHaveBeenCalledWith(
+        'u1',
+        expect.objectContaining({ name: 'Flávio Leandro' }),
+      );
+    });
+
+    it('GET /auth/me exige JWT e retorna o perfil autenticado', async () => {
+      await request(app.getHttpServer()).get('/auth/me').expect(401);
+
+      authService.getProfile.mockResolvedValue({
+        admin: { id: 'u1', name: 'Papá', email: 'admin@gmail.com' },
+      });
+
+      const res = await request(app.getHttpServer())
+        .get('/auth/me')
+        .set(auth())
+        .expect(200);
+
+      expect(res.body.admin.name).toBe('Papá');
+      expect(authService.getProfile).toHaveBeenCalledWith('u1');
     });
 
     it('POST /auth/reset-password exige token e nova senha', async () => {

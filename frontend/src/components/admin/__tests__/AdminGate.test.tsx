@@ -202,14 +202,14 @@ describe("AdminGate, botão mostrar/ocultar senha e cadastro direto", () => {
     expect(passwordInput.type).toBe("password");
   });
 
-  it("envia apenas { email, password } no cadastro (/admin/register) e redireciona direto para /admin/dashboard", async () => {
+  it("envia { name, email, password } no cadastro (/admin/register) e redireciona direto para /admin/dashboard", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
       ok: true,
       json: async () => ({
         accessToken: "jwt-novo-admin",
         admin: {
           id: "admin-1",
-          name: "fau_felix30",
+          name: "Flávio Leandro",
           email: "fau_felix30@hotmail.com",
         },
       }),
@@ -218,11 +218,13 @@ describe("AdminGate, botão mostrar/ocultar senha e cadastro direto", () => {
     render(<AdminRegisterPage />);
     await unlockGateInScreen();
 
-    const emailInput = await screen.findByPlaceholderText(
-      /seuemail@gmail\.com/i
-    );
+    const nameInput = await screen.findByLabelText(/^Nome$/i);
+    const emailInput = screen.getByLabelText(/^E-mail$/i);
     const passwordInput = screen.getByLabelText(/^Senha$/i);
 
+    fireEvent.change(nameInput, {
+      target: { value: "Flávio Leandro" },
+    });
     fireEvent.change(emailInput, {
       target: { value: "fau_felix30@hotmail.com" },
     });
@@ -243,12 +245,17 @@ describe("AdminGate, botão mostrar/ocultar senha e cadastro direto", () => {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          name: "Flávio Leandro",
           email: "fau_felix30@hotmail.com",
           password: "280283Df",
         }),
       })
     );
     expect(localStorage.getItem("admin_token")).toBe("jwt-novo-admin");
+    expect(JSON.parse(localStorage.getItem("admin_user") || "{}")).toMatchObject({
+      name: "Flávio Leandro",
+      email: "fau_felix30@hotmail.com",
+    });
     for (const key of LEGACY_ADMIN_GATE_STORAGE_KEYS) {
       expect(localStorage.getItem(key)).toBeNull();
     }

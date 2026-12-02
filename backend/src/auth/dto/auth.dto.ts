@@ -28,6 +28,13 @@ export class RegisterDto {
   name?: string;
 }
 
+export class UpdateProfileDto {
+  @IsString({ message: 'O nome é obrigatório.' })
+  @IsNotEmpty({ message: 'O nome é obrigatório.' })
+  @MaxLength(255, { message: 'O nome deve ter no máximo 255 caracteres.' })
+  name: string;
+}
+
 export class ForgotPasswordDto {
   @IsString({ message: 'O e-mail é obrigatório.' })
   @IsNotEmpty({ message: 'O e-mail é obrigatório.' })

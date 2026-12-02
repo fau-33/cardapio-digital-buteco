@@ -29,7 +29,9 @@ import AdminLoginPage from "@/app/admin/login/page";
 
 function createFakeJwt(payload: Record<string, unknown>): string {
   const header = btoa(JSON.stringify({ alg: "HS256", typ: "JWT" }));
-  const body = btoa(JSON.stringify(payload));
+  const utf8Bytes = new TextEncoder().encode(JSON.stringify(payload));
+  const binary = Array.from(utf8Bytes, (b) => String.fromCharCode(b)).join("");
+  const body = btoa(binary);
   return `${header}.${body}.signature`;
 }
 
@@ -80,16 +82,80 @@ describe("Restrição de acesso e visibilidade do Painel Dev (/admin/dev)", () =
       render(<AdminDashboardPage />);
 
       await waitFor(() =>
-        expect(
-          screen.getByText(/donodobuteco@gmail\.com/i)
-        ).toBeInTheDocument()
+        expect(screen.getByText("Olá, Dono do Buteco")).toBeInTheDocument()
       );
+      expect(
+        screen.queryByText(/donodobuteco@gmail\.com/i)
+      ).not.toBeInTheDocument();
 
       expect(screen.queryByText("Painel Dev")).not.toBeInTheDocument();
       const devLinks = screen
         .queryAllByRole("link")
         .filter((link) => link.getAttribute("href") === "/admin/dev");
       expect(devLinks).toHaveLength(0);
+    });
+
+    it("formata o nome limpo no cabeçalho para contas antigas e permite editar via PATCH /auth/profile", async () => {
+      localStorage.setItem(
+        "admin_token",
+        createFakeJwt({
+          sub: "owner-old",
+          name: "fau_felix30",
+          email: "fau_felix30@hotmail.com",
+        })
+      );
+
+      apiFetchMock.mockImplementation((path: string) => {
+        if (path === "/categories") return Promise.resolve([]);
+        if (path === "/products/all") return Promise.resolve([]);
+        if (path === "/auth/profile") {
+          return Promise.resolve({
+            message: "Nome atualizado com sucesso!",
+            accessToken: "jwt-atualizado",
+            admin: {
+              id: "owner-old",
+              name: "Flávio Leandro",
+              email: "fau_felix30@hotmail.com",
+            },
+          });
+        }
+        return Promise.resolve([]);
+      });
+
+      render(<AdminDashboardPage />);
+
+      expect(await screen.findByText("Olá, Fau Felix")).toBeInTheDocument();
+      expect(
+        screen.queryByText(/fau_felix30@hotmail\.com/i)
+      ).not.toBeInTheDocument();
+
+      fireEvent.click(
+        screen.getByRole("button", { name: /Editar nome de exibição/i })
+      );
+
+      const input = await screen.findByLabelText(/^Nome de Exibição$/i);
+      expect(input).toHaveValue("Fau Felix");
+
+      fireEvent.change(input, { target: { value: "Flávio Leandro" } });
+      fireEvent.click(screen.getByRole("button", { name: /^Salvar$/i }));
+
+      expect(
+        await screen.findByText("Olá, Flávio Leandro")
+      ).toBeInTheDocument();
+      expect(apiFetchMock).toHaveBeenCalledWith(
+        "/auth/profile",
+        expect.objectContaining({
+          method: "PATCH",
+          body: JSON.stringify({ name: "Flávio Leandro" }),
+        })
+      );
+      expect(localStorage.getItem("admin_token")).toBe("jwt-atualizado");
+      expect(
+        JSON.parse(localStorage.getItem("admin_user") || "{}")
+      ).toMatchObject({
+        name: "Flávio Leandro",
+        email: "fau_felix30@hotmail.com",
+      });
     });
   });
 

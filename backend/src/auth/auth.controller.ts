@@ -2,29 +2,40 @@ import {
   Controller,
   Post,
   Get,
+  Patch,
   Body,
   Req,
   Res,
   UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
 import {
   ForgotPasswordDto,
   LoginDto,
   RegisterDto,
   ResetPasswordDto,
+  UpdateProfileDto,
 } from './dto/auth.dto.js';
 import {
   GoogleOAuthGuard,
   type GoogleAuthRequest,
 } from './guards/google-oauth.guard.js';
+import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 
 type GoogleUser = {
   id: string;
   email: string;
   name: string;
+};
+
+type AuthenticatedRequest = Request & {
+  user: {
+    userId: string;
+    email: string;
+    name: string;
+  };
 };
 
 @Controller('auth')
@@ -59,6 +70,23 @@ export class AuthController {
   @Post('login')
   async login(@Body() body: LoginDto) {
     return await this.authService.login(body);
+  }
+
+  // rota autenticada para consultar o perfil do administrador logado
+  @Get('me')
+  @UseGuards(JwtAuthGuard)
+  async getMe(@Req() req: AuthenticatedRequest) {
+    return await this.authService.getProfile(req.user.userId);
+  }
+
+  // rota autenticada para atualizar o nome de exibição do administrador
+  @Patch('profile')
+  @UseGuards(JwtAuthGuard)
+  async updateProfile(
+    @Req() req: AuthenticatedRequest,
+    @Body() body: UpdateProfileDto,
+  ) {
+    return await this.authService.updateProfile(req.user.userId, body);
   }
 
   // rota para solicitar redefinição de senha

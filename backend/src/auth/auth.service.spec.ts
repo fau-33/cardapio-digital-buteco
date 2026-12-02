@@ -47,6 +47,32 @@ describe('AuthService', () => {
       expect(mock.db.insert).not.toHaveBeenCalled();
     });
 
+    it('atualiza o nome com o perfil do Google quando o usuário existente tinha apenas o prefixo do e-mail', async () => {
+      const { service, mock } = makeService();
+      const existing = {
+        id: 'u-old',
+        name: 'fau_felix30',
+        email: 'fau_felix30@hotmail.com',
+        password: 'hash',
+        createdAt: new Date(),
+      };
+      const updated = {
+        ...existing,
+        name: 'Flávio Leandro',
+      };
+      mock.queueResult([existing], [updated]);
+
+      const user = await service.validateGoogleUser({
+        email: 'fau_felix30@hotmail.com',
+        name: 'Flávio Leandro',
+      });
+
+      expect(user).toEqual(updated);
+      expect(mock.db.update).toHaveBeenCalledTimes(1);
+      const [[setArgs]] = mock.argsOf('set') as [[Record<string, unknown>]];
+      expect(setArgs).toEqual({ name: 'Flávio Leandro' });
+    });
+
     it('permite login e cria conta Google normalmente quando ALLOWED_ADMIN_EMAILS não está definido', async () => {
       const { service, mock } = makeService();
       const created = {
@@ -196,6 +222,37 @@ describe('AuthService', () => {
       );
     });
 
+    it('salva o nome informado no cadastro e inclui no JWT', async () => {
+      mockMx([{ exchange: 'hotmail-com.olc.protection.outlook.com', priority: 10 }]);
+      const { service, mock, jwtService } = makeService();
+      mock.queueResult([], [
+        {
+          id: 'u3',
+          name: 'Flávio Leandro',
+          email: 'fau_felix30@hotmail.com',
+          createdAt: new Date(),
+        },
+      ]);
+
+      const result = await service.register({
+        name: '  Flávio   Leandro  ',
+        email: 'fau_felix30@hotmail.com',
+        password: '280283Df',
+      });
+
+      const [[values]] = mock.argsOf('values') as [[Record<string, string>]];
+      expect(values.name).toBe('Flávio Leandro');
+      expect(result.admin.name).toBe('Flávio Leandro');
+      const payload = jwtService.verify<{ sub: string; email: string; name: string }>(
+        result.accessToken,
+      );
+      expect(payload).toMatchObject({
+        sub: 'u3',
+        email: 'fau_felix30@hotmail.com',
+        name: 'Flávio Leandro',
+      });
+    });
+
     it('cadastra administrador direto apenas com e-mail e senha sem exigir código secreto mesmo com ADMIN_REGISTRATION_SECRET no ambiente', async () => {
       mockMx([{ exchange: 'hotmail-com.olc.protection.outlook.com', priority: 10 }]);
       const { service, mock } = makeService({
@@ -257,6 +314,66 @@ describe('AuthService', () => {
       await expect(
         service.register({ email: 'admin@gmail.com', password: 'Senha123' }),
       ).rejects.toThrow('E-mail já cadastrado no sistema.');
+    });
+  });
+
+  describe('perfil do administrador (getProfile e updateProfile)', () => {
+    it('retorna o perfil atualizado do administrador autenticado', async () => {
+      const { service, mock } = makeService();
+      mock.queueResult([
+        {
+          id: 'u1',
+          name: 'Flávio Leandro',
+          email: 'fau_felix30@hotmail.com',
+          createdAt: new Date(),
+        },
+      ]);
+
+      const result = await service.getProfile('u1');
+      expect(result.admin).toMatchObject({
+        id: 'u1',
+        name: 'Flávio Leandro',
+        email: 'fau_felix30@hotmail.com',
+      });
+    });
+
+    it('atualiza o nome do administrador e emite um novo JWT com o nome atualizado', async () => {
+      const { service, mock, jwtService } = makeService();
+      mock.queueResult([
+        {
+          id: 'u1',
+          name: 'Flávio Leandro',
+          email: 'fau_felix30@hotmail.com',
+          createdAt: new Date(),
+        },
+      ]);
+
+      const result = await service.updateProfile('u1', {
+        name: '  Flávio   Leandro  ',
+      });
+
+      const [[setArgs]] = mock.argsOf('set') as [[Record<string, unknown>]];
+      expect(setArgs).toEqual({ name: 'Flávio Leandro' });
+      expect(result.admin).toMatchObject({
+        id: 'u1',
+        name: 'Flávio Leandro',
+        email: 'fau_felix30@hotmail.com',
+      });
+      const payload = jwtService.verify<{ sub: string; email: string; name: string }>(
+        result.accessToken,
+      );
+      expect(payload).toMatchObject({
+        sub: 'u1',
+        email: 'fau_felix30@hotmail.com',
+        name: 'Flávio Leandro',
+      });
+    });
+
+    it('rejeita nome muito curto ao atualizar perfil', async () => {
+      const { service } = makeService();
+      await expect(
+        service.updateProfile('u1', { name: ' A ' }),
+      ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
 

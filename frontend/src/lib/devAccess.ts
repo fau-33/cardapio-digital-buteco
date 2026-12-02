@@ -34,7 +34,12 @@ export function decodeJwtPayload(
       base64.length + ((4 - (base64.length % 4)) % 4),
       "="
     );
-    const json = atob(padded);
+    const binary = atob(padded);
+    const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
+    const json =
+      typeof TextDecoder !== "undefined"
+        ? new TextDecoder("utf-8").decode(bytes)
+        : binary;
     return JSON.parse(json) as { sub?: string; email?: string; name?: string };
   } catch {
     return null;

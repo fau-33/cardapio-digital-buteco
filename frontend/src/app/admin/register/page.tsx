@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, Mail, Loader2, ArrowLeft, Eye, EyeOff } from "lucide-react";
+import { Lock, Mail, User, Loader2, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { API_URL, warmUpApi } from "@/lib/api";
 import { validateRealEmail } from "@/lib/emailValidation";
@@ -10,6 +10,7 @@ import { AdminGate } from "@/components/admin/AdminGate";
 
 export default function AdminRegisterPage() {
   const router = useRouter();
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -29,6 +30,12 @@ export default function AdminRegisterPage() {
     e.preventDefault();
     setError("");
 
+    const trimmedName = name.trim().replace(/\s+/g, " ");
+    if (trimmedName.length < 2) {
+      setError("Informe seu nome com pelo menos 2 caracteres.");
+      return;
+    }
+
     const emailCheck = validateRealEmail(email);
     if (!emailCheck.valid) {
       setError(emailCheck.error!);
@@ -47,6 +54,7 @@ export default function AdminRegisterPage() {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
+          name: trimmedName,
           email: normalizedEmail,
           password,
         }),
@@ -69,7 +77,7 @@ export default function AdminRegisterPage() {
           JSON.stringify(
             data.admin || {
               id: data.id,
-              name: data.name || defaultName,
+              name: data.name || trimmedName || defaultName,
               email: data.email || normalizedEmail,
             }
           )
@@ -179,7 +187,35 @@ export default function AdminRegisterPage() {
 
         <form onSubmit={handleRegister} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
+            <label
+              htmlFor="register-name"
+              className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2"
+            >
+              Nome
+            </label>
+            <div className="relative">
+              <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-zinc-500">
+                <User size={18} />
+              </span>
+              <input
+                id="register-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                minLength={2}
+                autoComplete="name"
+                className="w-full bg-[#0D0D0D] border border-[#27272A] rounded-xl py-3 pl-10 pr-4 text-white text-sm focus:outline-none focus:border-[#F59E0B] transition-colors"
+                placeholder="Ex.: Flávio Leandro"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label
+              htmlFor="register-email"
+              className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2"
+            >
               E-mail
             </label>
             <div className="relative">
@@ -187,6 +223,7 @@ export default function AdminRegisterPage() {
                 <Mail size={18} />
               </span>
               <input
+                id="register-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}

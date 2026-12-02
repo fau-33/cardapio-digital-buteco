@@ -3,7 +3,7 @@
 import { useEffect, useState, useMemo, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Category, Product, User } from "@/types";
+import { AuthResponse, Category, Product, User } from "@/types";
 import {
   apiFetch,
   isUnauthorizedError,
@@ -11,6 +11,7 @@ import {
   warmUpApi,
 } from "@/lib/api";
 import { MENU_CACHE_KEY } from "@/lib/menuCache";
+import { formatAdminDisplayName } from "@/lib/adminProfile";
 import {
   isDeveloperEmail,
   resolveAuthenticatedAdminUser,
@@ -105,6 +106,12 @@ export default function AdminDashboardPage() {
   const [downloadingA4Sheet, setDownloadingA4Sheet] = useState(false);
   const [printingPlaque, setPrintingPlaque] = useState(false);
 
+  // Modal de Edição de Nome do Perfil
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
+  const [profileNameInput, setProfileNameInput] = useState("");
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [profileError, setProfileError] = useState("");
+
   // Estado de ação rápida por linha
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -192,6 +199,52 @@ export default function AdminDashboardPage() {
     localStorage.removeItem("admin_token");
     localStorage.removeItem("admin_user");
     router.push("/admin/login");
+  };
+
+  const openProfileModal = () => {
+    setProfileNameInput(formatAdminDisplayName(adminUser));
+    setProfileError("");
+    setProfileModalOpen(true);
+  };
+
+  const handleSaveProfileName = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmedName = profileNameInput.trim().replace(/\s+/g, " ");
+    if (trimmedName.length < 2) {
+      setProfileError("Informe um nome válido com pelo menos 2 caracteres.");
+      return;
+    }
+
+    setSavingProfile(true);
+    setProfileError("");
+
+    try {
+      const res = await apiFetch<AuthResponse>("/auth/profile", {
+        method: "PATCH",
+        body: JSON.stringify({ name: trimmedName }),
+      });
+
+      const updatedUser: User = res.admin ?? {
+        id: adminUser?.id || "admin",
+        email: adminUser?.email || "",
+        name: trimmedName,
+        createdAt: adminUser?.createdAt,
+      };
+
+      setAdminUser(updatedUser);
+      localStorage.setItem("admin_user", JSON.stringify(updatedUser));
+      if (res.accessToken) {
+        localStorage.setItem("admin_token", res.accessToken);
+      }
+      setProfileModalOpen(false);
+      showToast("success", "Nome de exibição atualizado com sucesso!");
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error ? err.message : "Erro ao atualizar nome.";
+      setProfileError(msg);
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
   // Mapa rápido categoryId -> nome
@@ -570,11 +623,24 @@ export default function AdminDashboardPage() {
                   Admin
                 </span>
               </h1>
-              <p className="text-xs text-zinc-400">
-                {adminUser
-                  ? `Olá, ${adminUser.name} (${adminUser.email})`
-                  : "Gerencie preços, disponibilidade e categorias em tempo real"}
-              </p>
+              {adminUser ? (
+                <div className="flex items-center gap-1.5 text-xs text-zinc-400">
+                  <span>Olá, {formatAdminDisplayName(adminUser)}</span>
+                  <button
+                    type="button"
+                    onClick={openProfileModal}
+                    aria-label="Editar nome de exibição"
+                    title="Editar nome"
+                    className="inline-flex items-center justify-center p-1 rounded-md text-zinc-500 hover:text-[#F59E0B] hover:bg-[#18181B] transition-colors cursor-pointer"
+                  >
+                    <Pencil size={12} />
+                  </button>
+                </div>
+              ) : (
+                <p className="text-xs text-zinc-400">
+                  Gerencie preços, disponibilidade e categorias em tempo real
+                </p>
+              )}
             </div>
           </div>
 
@@ -1522,6 +1588,97 @@ export default function AdminDashboardPage() {
                 )}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Edição de Nome do Perfil */}
+      {profileModalOpen && (
+        <div
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-profile-name-title"
+        >
+          <div className="bg-[#18181B] border border-[#27272A] rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
+            <div className="px-6 py-4 border-b border-[#27272A] flex items-center justify-between">
+              <h2
+                id="edit-profile-name-title"
+                className="text-base font-extrabold text-white"
+              >
+                Editar Nome
+              </h2>
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(false)}
+                aria-label="Fechar modal"
+                className="text-zinc-500 hover:text-white cursor-pointer"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveProfileName} className="p-6 space-y-4">
+              {profileError && (
+                <div
+                  role="alert"
+                  className="bg-red-500/10 border border-red-500/30 text-red-400 text-xs p-3 rounded-lg text-center"
+                >
+                  {profileError}
+                </div>
+              )}
+
+              <div>
+                <label
+                  htmlFor="profile-display-name"
+                  className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2"
+                >
+                  Nome de Exibição
+                </label>
+                <input
+                  id="profile-display-name"
+                  type="text"
+                  value={profileNameInput}
+                  onChange={(e) => {
+                    setProfileNameInput(e.target.value);
+                    if (profileError) setProfileError("");
+                  }}
+                  required
+                  minLength={2}
+                  maxLength={255}
+                  autoFocus
+                  placeholder="Ex.: Flávio Leandro"
+                  className="w-full bg-[#0D0D0D] border border-[#27272A] rounded-xl py-2.5 px-3.5 text-sm text-white focus:outline-none focus:border-[#F59E0B]"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setProfileModalOpen(false)}
+                  className="px-4 py-2 rounded-xl text-xs font-semibold bg-[#0D0D0D] hover:bg-[#27272A] text-zinc-300 border border-[#27272A] transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={savingProfile}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-extrabold uppercase tracking-wider bg-[#F59E0B] hover:bg-[#d9822b] text-black transition-colors disabled:opacity-50 cursor-pointer"
+                >
+                  {savingProfile ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      Salvando...
+                    </>
+                  ) : (
+                    <>
+                      <Check size={14} />
+                      Salvar
+                    </>
+                  )}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}
