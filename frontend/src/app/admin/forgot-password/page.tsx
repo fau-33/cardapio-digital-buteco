@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { AdminGate } from "@/components/admin/AdminGate";
 import {
   AlertCircle,
   ArrowLeft,
@@ -176,6 +177,7 @@ export default function ForgotPasswordPage() {
   };
 
   return (
+    <AdminGate>
     <main className="min-h-screen bg-[#0D0D0D] text-white flex flex-col justify-center px-4 py-12">
       <div className="max-w-md w-full mx-auto bg-[#18181B] border border-[#27272A] rounded-2xl p-8 shadow-2xl">
         <Link
@@ -496,5 +498,6 @@ export default function ForgotPasswordPage() {
         )}
       </div>
     </main>
+    </AdminGate>
   );
 }

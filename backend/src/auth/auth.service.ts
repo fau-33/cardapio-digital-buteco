@@ -63,17 +63,16 @@ export class AuthService {
     return this.configService.get<string>('NODE_ENV') === 'production';
   }
 
-  // Valida o código secreto exigido para cadastrar novos administradores
-  // (Fail-closed: se ADMIN_REGISTRATION_SECRET estiver vazio, bloqueia novos cadastros).
+  // Valida o código secreto opcional para cadastrar novos administradores.
+  // Se ADMIN_REGISTRATION_SECRET não estiver configurado no ambiente, o cadastro
+  // é liberado normalmente (protegido pela senha de entrada do painel no frontend).
   assertValidRegistrationSecret(providedSecret: string | undefined) {
     const expectedSecret = this.configService
       .get<string>('ADMIN_REGISTRATION_SECRET')
       ?.trim();
 
     if (!expectedSecret) {
-      throw new ForbiddenException(
-        'O cadastro público de novos administradores está desativado.',
-      );
+      return;
     }
 
     // Compara os hashes em tempo constante (evita timing attack e
@@ -255,27 +254,26 @@ export class AuthService {
   }
 
   // Autentica um administrador via Google OAuth.
-  // Só permite e-mails já cadastrados ou listados em ALLOWED_ADMIN_EMAILS.
+  // Se ALLOWED_ADMIN_EMAILS não estiver definido no ambiente, libera o login e a
+  // criação automática da conta normalmente. Se estiver definido, valida a lista.
   async validateGoogleUser(data: {
     email: string;
     name: string;
     photo?: string;
   }) {
+    const normalizedEmail = (data.email ?? '').trim().toLowerCase();
+
     const [existingUser] = await this.db
       .select()
       .from(schema.users)
-      .where(eq(schema.users.email, data.email));
+      .where(eq(schema.users.email, normalizedEmail));
 
     if (existingUser) {
       return existingUser;
     }
 
     const allowedEmails = this.getAllowedAdminEmails();
-    const isAllowed =
-      allowedEmails.length > 0 &&
-      allowedEmails.includes(data.email.toLowerCase());
-
-    if (!isAllowed) {
+    if (allowedEmails.length > 0 && !allowedEmails.includes(normalizedEmail)) {
       throw new UnauthorizedException(
         'Este e-mail do Google não tem permissão de administrador.',
       );
@@ -290,8 +288,9 @@ export class AuthService {
       .insert(schema.users)
       .values({
         id: crypto.randomUUID(),
-        name: data.name,
-        email: data.email,
+        name:
+          data.name?.trim() || normalizedEmail.split('@')[0] || 'Administrador',
+        email: normalizedEmail,
         password: hashedPassword,
       })
       .returning();

@@ -49,7 +49,7 @@ export class AuthController {
       : 'http://localhost:3001';
   }
 
-  // rota para registrar um novo usuário (exige código de autorização ADMIN_REGISTRATION_SECRET)
+  // rota para registrar um novo usuário (valida ADMIN_REGISTRATION_SECRET apenas se configurado)
   @Post('register')
   async register(
     @Req() req: GoogleAuthRequest,

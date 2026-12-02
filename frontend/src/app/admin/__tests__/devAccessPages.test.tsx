@@ -1,5 +1,6 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DEFAULT_ADMIN_GATE_PASSWORD } from "@/lib/adminGate";
 
 const { replaceMock, pushMock, apiFetchMock } = vi.hoisted(() => ({
   replaceMock: vi.fn(),
@@ -35,6 +36,7 @@ function createFakeJwt(payload: Record<string, unknown>): string {
 describe("Restrição de acesso e visibilidade do Painel Dev (/admin/dev)", () => {
   beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     replaceMock.mockReset();
     pushMock.mockReset();
     apiFetchMock.mockReset();
@@ -142,9 +144,26 @@ describe("Restrição de acesso e visibilidade do Painel Dev (/admin/dev)", () =
   });
 
   describe("/admin/login", () => {
-    it("não exibe nenhum link ou atalho público para /admin/dev ou ZyonTech Dev Tools", () => {
+    it("solicita a senha do painel antes de exibir o botão Continuar com Google e libera após digitar a senha correta", async () => {
       render(<AdminLoginPage />);
 
+      const gateInput = await screen.findByLabelText(
+        /Senha de Acesso do Painel/i
+      );
+      expect(
+        screen.queryByRole("button", { name: /Continuar com Google/i })
+      ).not.toBeInTheDocument();
+
+      fireEvent.change(gateInput, {
+        target: { value: DEFAULT_ADMIN_GATE_PASSWORD },
+      });
+      fireEvent.click(
+        screen.getByRole("button", { name: /Desbloquear Painel/i })
+      );
+
+      expect(
+        await screen.findByRole("button", { name: /Continuar com Google/i })
+      ).toBeInTheDocument();
       expect(
         screen.queryByText(/ZyonTech Dev Tools/i)
       ).not.toBeInTheDocument();

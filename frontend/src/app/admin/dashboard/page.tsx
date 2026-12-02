@@ -15,6 +15,7 @@ import {
   isDeveloperEmail,
   resolveAuthenticatedAdminUser,
 } from "@/lib/devAccess";
+import { unlockAdminGate } from "@/lib/adminGate";
 import { getProductImageAlt, getProductImageUrl } from "@/lib/productImage";
 import {
   OFFICIAL_MENU_URL,
@@ -137,6 +138,8 @@ export default function AdminDashboardPage() {
 
     if (urlToken) {
       localStorage.setItem("admin_token", urlToken);
+      localStorage.removeItem("admin_user");
+      unlockAdminGate();
       window.history.replaceState({}, "", "/admin/dashboard");
     }
 

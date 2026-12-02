@@ -28,14 +28,17 @@ describe('AuthService', () => {
   });
 
   describe('assertValidRegistrationSecret', () => {
-    it('bloqueia cadastro quando ADMIN_REGISTRATION_SECRET não está configurado (fail-closed)', () => {
+    it('libera cadastro normalmente quando ADMIN_REGISTRATION_SECRET não está configurado', () => {
       const { service } = makeService();
-      expect(() => service.assertValidRegistrationSecret('qualquer')).toThrow(
-        ForbiddenException,
-      );
+      expect(() =>
+        service.assertValidRegistrationSecret(undefined),
+      ).not.toThrow();
+      expect(() =>
+        service.assertValidRegistrationSecret('qualquer'),
+      ).not.toThrow();
     });
 
-    it('rejeita código ausente ou incorreto', () => {
+    it('rejeita código ausente ou incorreto quando ADMIN_REGISTRATION_SECRET está configurado', () => {
       const { service } = makeService({ ADMIN_REGISTRATION_SECRET: 'segredo' });
       expect(() => service.assertValidRegistrationSecret(undefined)).toThrow(
         ForbiddenException,
@@ -45,11 +48,93 @@ describe('AuthService', () => {
       );
     });
 
-    it('aceita o código correto', () => {
+    it('aceita o código correto quando ADMIN_REGISTRATION_SECRET está configurado', () => {
       const { service } = makeService({ ADMIN_REGISTRATION_SECRET: 'segredo' });
       expect(() =>
         service.assertValidRegistrationSecret(' segredo '),
       ).not.toThrow();
+    });
+  });
+
+  describe('validateGoogleUser', () => {
+    it('retorna usuário existente sem criar duplicado', async () => {
+      const { service, mock } = makeService();
+      const existing = {
+        id: 'u1',
+        name: 'Dono do Bar',
+        email: 'dono.bar@gmail.com',
+        password: 'hash',
+        createdAt: new Date(),
+      };
+      mock.queueResult([existing]);
+
+      const user = await service.validateGoogleUser({
+        email: '  DONO.BAR@gmail.com ',
+        name: 'Dono do Bar',
+      });
+
+      expect(user).toEqual(existing);
+      expect(mock.db.insert).not.toHaveBeenCalled();
+    });
+
+    it('permite login e cria conta Google normalmente quando ALLOWED_ADMIN_EMAILS não está definido', async () => {
+      const { service, mock } = makeService();
+      const created = {
+        id: 'u-google-1',
+        name: 'Dono do Bar',
+        email: 'dono.buteco@gmail.com',
+        password: 'hashed-random-password',
+        createdAt: new Date(),
+      };
+      mock.queueResult([], [created]);
+
+      const user = await service.validateGoogleUser({
+        email: 'Dono.Buteco@Gmail.com',
+        name: 'Dono do Bar',
+      });
+
+      expect(user).toEqual(created);
+      const [[values]] = mock.argsOf('values') as [[Record<string, string>]];
+      expect(values.email).toBe('dono.buteco@gmail.com');
+      expect(values.name).toBe('Dono do Bar');
+      expect(values.password).toEqual(expect.any(String));
+    });
+
+    it('permite e-mail listado quando ALLOWED_ADMIN_EMAILS está configurado', async () => {
+      const { service, mock } = makeService({
+        ALLOWED_ADMIN_EMAILS:
+          'flavioleandrovasco@gmail.com, dono.buteco@gmail.com',
+      });
+      const created = {
+        id: 'u-google-2',
+        name: 'Dono do Bar',
+        email: 'dono.buteco@gmail.com',
+        password: 'hash',
+        createdAt: new Date(),
+      };
+      mock.queueResult([], [created]);
+
+      const user = await service.validateGoogleUser({
+        email: 'dono.buteco@gmail.com',
+        name: 'Dono do Bar',
+      });
+
+      expect(user).toEqual(created);
+    });
+
+    it('bloqueia e-mail fora da lista quando ALLOWED_ADMIN_EMAILS está configurado', async () => {
+      const { service, mock } = makeService({
+        ALLOWED_ADMIN_EMAILS: 'flavioleandrovasco@gmail.com',
+      });
+      mock.queueResult([]);
+
+      await expect(
+        service.validateGoogleUser({
+          email: 'estranho@gmail.com',
+          name: 'Estranho',
+        }),
+      ).rejects.toBeInstanceOf(UnauthorizedException);
+      expect(mock.db.insert).not.toHaveBeenCalled();
     });
   });
 

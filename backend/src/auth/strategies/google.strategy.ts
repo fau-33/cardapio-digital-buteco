@@ -52,7 +52,7 @@ export class GoogleStrategy extends PassportStrategy(Strategy, 'google') {
         profile.name?.givenName ||
         email.split('@')[0];
 
-      // Só autentica e-mails já cadastrados ou presentes em ALLOWED_ADMIN_EMAILS
+      // Autentica e-mails já cadastrados ou cria a conta automaticamente (respeitando ALLOWED_ADMIN_EMAILS se definido)
       const user = await this.authService.validateGoogleUser({
         email,
         name,

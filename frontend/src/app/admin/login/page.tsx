@@ -12,6 +12,8 @@ import {
 import Link from "next/link";
 import { API_URL, warmUpApi } from "@/lib/api";
 import { validateRealEmail } from "@/lib/emailValidation";
+import { AdminGate } from "@/components/admin/AdminGate";
+import { unlockAdminGate } from "@/lib/adminGate";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -47,7 +49,7 @@ export default function AdminLoginPage() {
       window.history.replaceState({}, "", "/admin/login");
     } else if (errorParam === "google_auth_failed") {
       setError(
-        "Não foi possível concluir a autenticação com o Google. Verifique se seu e-mail possui permissão de administrador ou acesse com e-mail e senha."
+        "Não foi possível concluir a autenticação com o Google. Tente novamente ou acesse com e-mail e senha."
       );
       window.history.replaceState({}, "", "/admin/login");
     }
@@ -86,7 +88,10 @@ export default function AdminLoginPage() {
       localStorage.setItem("admin_token", data.accessToken);
       if (data.admin) {
         localStorage.setItem("admin_user", JSON.stringify(data.admin));
+      } else {
+        localStorage.removeItem("admin_user");
       }
+      unlockAdminGate();
 
       router.push(redirectTo);
     } catch (err: unknown) {
@@ -107,6 +112,7 @@ export default function AdminLoginPage() {
   };
 
   return (
+    <AdminGate>
     <main
       className="relative min-h-screen bg-[#ffffff] bg-[url('/images/admin-bahia-bg.jpg')] bg-center sm:bg-right bg-contain bg-no-repeat text-white flex flex-col justify-center px-4 py-12 overflow-hidden"
     >
@@ -265,5 +271,6 @@ export default function AdminLoginPage() {
         </div>
       </div>
     </main>
+    </AdminGate>
   );
 }

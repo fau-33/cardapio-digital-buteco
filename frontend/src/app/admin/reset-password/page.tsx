@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Mail, Lock, Hash, Loader2, ArrowLeft } from "lucide-react";
 import Link from "next/link";
+import { AdminGate } from "@/components/admin/AdminGate";
 
 export default function ResetPasswordPage() {
   const router = useRouter();
@@ -47,6 +48,7 @@ export default function ResetPasswordPage() {
   };
 
   return (
+    <AdminGate>
     <main className="min-h-screen bg-[#0D0D0D] text-white flex flex-col justify-center px-4 py-12">
       <div className="max-w-md w-full mx-auto bg-[#18181B] border border-[#27272A] rounded-2xl p-8 shadow-2xl">
         <Link
@@ -159,5 +161,6 @@ export default function ResetPasswordPage() {
         </form>
       </div>
     </main>
+    </AdminGate>
   );
 }
