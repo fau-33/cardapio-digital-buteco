@@ -44,7 +44,6 @@ describe('API HTTP (controllers + guards + ValidationPipe)', () => {
     remove: vi.fn(),
   };
   const authService = {
-    assertValidRegistrationSecret: vi.fn(),
     register: vi.fn(),
     login: vi.fn(),
     forgotPassword: vi.fn(),
@@ -327,14 +326,21 @@ describe('API HTTP (controllers + guards + ValidationPipe)', () => {
       expect(authService.login).not.toHaveBeenCalled();
     });
 
-    it('POST /auth/register valida o código de autorização enviado no header', async () => {
+    it('POST /auth/register cadastra diretamente apenas com email e password sem código secreto', async () => {
       authService.register.mockResolvedValue({ accessToken: 'jwt' });
-      await request(app.getHttpServer())
+      const res = await request(app.getHttpServer())
         .post('/auth/register')
-        .set('x-admin-registration-secret', 'codigo')
-        .send({ email: 'admin@gmail.com', password: 'Senha123' })
+        .send({ email: 'fau_felix30@hotmail.com', password: '280283Df' })
         .expect(201);
-      expect(authService.assertValidRegistrationSecret).toHaveBeenCalledWith('codigo');
+      expect(res.body).toEqual({ accessToken: 'jwt' });
+      expect(authService.register).toHaveBeenCalledWith(
+        expect.objectContaining({
+          email: 'fau_felix30@hotmail.com',
+          password: '280283Df',
+        }),
+      );
+      const [payload] = authService.register.mock.calls[0];
+      expect(payload).not.toHaveProperty('registrationSecret');
     });
 
     it('POST /auth/reset-password exige token e nova senha', async () => {

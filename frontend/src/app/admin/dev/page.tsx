@@ -21,7 +21,6 @@ import {
 } from "lucide-react";
 import { API_URL, warmUpApi } from "@/lib/api";
 import { isAuthenticatedDeveloper } from "@/lib/devAccess";
-import { unlockAdminGate } from "@/lib/adminGate";
 import {
   OFFICIAL_MENU_URL,
   SHORT_MENU_DOMAIN,
@@ -51,7 +50,6 @@ export default function DeveloperQrCodePage() {
     if (urlToken) {
       localStorage.setItem("admin_token", urlToken);
       localStorage.removeItem("admin_user");
-      unlockAdminGate();
       window.history.replaceState({}, "", "/admin/dev");
     }
 

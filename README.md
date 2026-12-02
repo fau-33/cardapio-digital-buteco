@@ -120,9 +120,6 @@ DATABASE_URL=postgresql://usuario:senha@host/neondb?sslmode=require
 # Segredo JWT
 JWT_SECRET=seu_segredo_jwt_longo_e_aleatorio
 
-# Segredo opcional para permitir criação de novos admins via /auth/register
-ADMIN_REGISTRATION_SECRET=codigo_secreto_opcional
-
 # Admin inicial para seed
 ADMIN_INITIAL_EMAIL=admin@buteco.com
 ADMIN_INITIAL_NAME=Administrador

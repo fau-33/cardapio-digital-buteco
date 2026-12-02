@@ -26,11 +26,6 @@ export class RegisterDto {
   @IsString()
   @MaxLength(255)
   name?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(255)
-  registrationSecret?: string;
 }
 
 export class ForgotPasswordDto {

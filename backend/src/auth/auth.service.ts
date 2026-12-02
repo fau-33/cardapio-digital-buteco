@@ -3,7 +3,6 @@ import {
   Inject,
   Logger,
   BadRequestException,
-  ForbiddenException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -61,31 +60,6 @@ export class AuthService {
 
   private get isProduction() {
     return this.configService.get<string>('NODE_ENV') === 'production';
-  }
-
-  // Valida o código secreto opcional para cadastrar novos administradores.
-  // Se ADMIN_REGISTRATION_SECRET não estiver configurado no ambiente, o cadastro
-  // é liberado normalmente (protegido pela senha de entrada do painel no frontend).
-  assertValidRegistrationSecret(providedSecret: string | undefined) {
-    const expectedSecret = this.configService
-      .get<string>('ADMIN_REGISTRATION_SECRET')
-      ?.trim();
-
-    if (!expectedSecret) {
-      return;
-    }
-
-    // Compara os hashes em tempo constante (evita timing attack e
-    // erro de tamanho diferente no timingSafeEqual).
-    const expected = crypto.createHash('sha256').update(expectedSecret).digest();
-    const provided = crypto
-      .createHash('sha256')
-      .update((providedSecret ?? '').trim())
-      .digest();
-
-    if (!providedSecret?.trim() || !crypto.timingSafeEqual(expected, provided)) {
-      throw new ForbiddenException('Código de autorização de cadastro inválido.');
-    }
   }
 
   // Valida formato estrito do e-mail, bloqueia domínios falsos/descartáveis

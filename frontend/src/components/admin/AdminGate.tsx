@@ -7,13 +7,11 @@ import {
   Eye,
   EyeOff,
   KeyRound,
-  Loader2,
   ShieldCheck,
 } from "lucide-react";
 import {
-  ADMIN_GATE_STORAGE_KEY,
-  attemptUnlockAdminGate,
-  isAdminGateUnlocked,
+  clearLegacyAdminGateStorage,
+  verifyAdminGatePassword,
 } from "@/lib/adminGate";
 
 type AdminGateProps = {
@@ -21,35 +19,20 @@ type AdminGateProps = {
 };
 
 export function AdminGate({ children }: AdminGateProps) {
-  const [checked, setChecked] = useState(false);
   const [unlocked, setUnlocked] = useState(false);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
 
-  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
-    setUnlocked(isAdminGateUnlocked());
-    setChecked(true);
-
-    const handleStorage = (event: StorageEvent) => {
-      if (event.key === ADMIN_GATE_STORAGE_KEY && event.newValue === "true") {
-        setUnlocked(true);
-      }
-    };
-
-    window.addEventListener("storage", handleStorage);
-    return () => {
-      window.removeEventListener("storage", handleStorage);
-    };
+    clearLegacyAdminGateStorage();
   }, []);
-  /* eslint-enable react-hooks/set-state-in-effect */
 
   const handleUnlock = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError("");
 
-    if (attemptUnlockAdminGate(password)) {
+    if (verifyAdminGatePassword(password)) {
       setUnlocked(true);
       setPassword("");
       return;
@@ -57,14 +40,6 @@ export function AdminGate({ children }: AdminGateProps) {
 
     setError("Senha de acesso incorreta. Tente novamente.");
   };
-
-  if (!checked) {
-    return (
-      <main className="min-h-screen bg-[#0D0D0D] text-white flex items-center justify-center">
-        <Loader2 className="animate-spin text-[#F59E0B]" size={28} />
-      </main>
-    );
-  }
 
   if (unlocked) {
     return <>{children}</>;

@@ -7,7 +7,6 @@ import Link from "next/link";
 import { API_URL, warmUpApi } from "@/lib/api";
 import { validateRealEmail } from "@/lib/emailValidation";
 import { AdminGate } from "@/components/admin/AdminGate";
-import { unlockAdminGate } from "@/lib/adminGate";
 
 export default function AdminRegisterPage() {
   const router = useRouter();
@@ -75,7 +74,6 @@ export default function AdminRegisterPage() {
             }
           )
         );
-        unlockAdminGate();
         router.push("/admin/dashboard");
         return;
       }
@@ -99,7 +97,6 @@ export default function AdminRegisterPage() {
       } else {
         localStorage.removeItem("admin_user");
       }
-      unlockAdminGate();
       router.push("/admin/dashboard");
     } catch (err: unknown) {
       const msg =

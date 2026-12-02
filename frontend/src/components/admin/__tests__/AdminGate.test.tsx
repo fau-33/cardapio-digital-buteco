@@ -1,15 +1,20 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AdminGate } from "@/components/admin/AdminGate";
 import {
-  ADMIN_GATE_STORAGE_KEY,
   DEFAULT_ADMIN_GATE_PASSWORD,
+  LEGACY_ADMIN_GATE_STORAGE_KEYS,
 } from "@/lib/adminGate";
+
+const { pushMock, replaceMock } = vi.hoisted(() => ({
+  pushMock: vi.fn(),
+  replaceMock: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
-    push: vi.fn(),
-    replace: vi.fn(),
+    push: pushMock,
+    replace: replaceMock,
   }),
 }));
 
@@ -22,15 +27,29 @@ import AdminLoginPage from "@/app/admin/login/page";
 import AdminRegisterPage from "@/app/admin/register/page";
 import ResetPasswordPage from "@/app/admin/reset-password/page";
 
-describe("AdminGate e botão mostrar/ocultar senha", () => {
+async function unlockGateInScreen() {
+  const input = await screen.findByLabelText(/Senha de Acesso do Painel/i);
+  fireEvent.change(input, {
+    target: { value: DEFAULT_ADMIN_GATE_PASSWORD },
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: /Desbloquear Painel/i })
+  );
+}
+
+describe("AdminGate, botão mostrar/ocultar senha e cadastro direto", () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
+    pushMock.mockReset();
+    replaceMock.mockReset();
     vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   afterEach(() => {
     vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   it("exige a senha de acesso do painel antes de exibir o conteúdo de login", async () => {
@@ -94,29 +113,42 @@ describe("AdminGate e botão mostrar/ocultar senha", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("salva o desbloqueio permanentemente no localStorage e mantém liberado ao recarregar/navegar", async () => {
+  it("exige butecodopapa2026 a cada novo acesso, não salva no localStorage e ignora chaves antigas", async () => {
+    // Simula navegador que já tinha o desbloqueio salvo anteriormente no localStorage
+    for (const key of LEGACY_ADMIN_GATE_STORAGE_KEYS) {
+      localStorage.setItem(key, "true");
+    }
+
     const { unmount } = render(
       <AdminGate>
         <button type="button">Continuar com Google</button>
       </AdminGate>
     );
 
-    const input = await screen.findByLabelText(/Senha de Acesso do Painel/i);
-    fireEvent.change(input, {
-      target: { value: DEFAULT_ADMIN_GATE_PASSWORD },
-    });
-    fireEvent.click(
-      screen.getByRole("button", { name: /Desbloquear Painel/i })
-    );
+    // Deve exigir a senha mesmo com chaves antigas no localStorage (sem bypass automático)
+    expect(
+      await screen.findByLabelText(/Senha de Acesso do Painel/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: /Continuar com Google/i })
+    ).not.toBeInTheDocument();
+
+    // Limpa chaves antigas do localStorage
+    for (const key of LEGACY_ADMIN_GATE_STORAGE_KEYS) {
+      expect(localStorage.getItem(key)).toBeNull();
+    }
+
+    // Desbloqueia apenas em memória (React state) durante a visita atual
+    await unlockGateInScreen();
 
     expect(
       await screen.findByRole("button", { name: /Continuar com Google/i })
     ).toBeInTheDocument();
-    expect(localStorage.getItem(ADMIN_GATE_STORAGE_KEY)).toBe("true");
+    expect(localStorage.length).toBe(0);
+    expect(sessionStorage.length).toBe(0);
 
-    // Simula sair da tela administrativa, fechar aba (limpa sessionStorage) e reabrir a página
+    // Simula recarregar/entrar novamente na área administrativa
     unmount();
-    sessionStorage.clear();
 
     render(
       <AdminGate>
@@ -125,16 +157,16 @@ describe("AdminGate e botão mostrar/ocultar senha", () => {
     );
 
     expect(
-      await screen.findByRole("button", { name: /Continuar com Google/i })
+      await screen.findByLabelText(/Senha de Acesso do Painel/i)
     ).toBeInTheDocument();
     expect(
-      screen.queryByLabelText(/Senha de Acesso do Painel/i)
+      screen.queryByRole("button", { name: /Continuar com Google/i })
     ).not.toBeInTheDocument();
   });
 
   it("alterna mostrar/ocultar senha na tela de Login (/admin/login)", async () => {
-    localStorage.setItem(ADMIN_GATE_STORAGE_KEY, "true");
     render(<AdminLoginPage />);
+    await unlockGateInScreen();
 
     const passwordInput = (await screen.findByLabelText(
       /^Senha$/i
@@ -152,8 +184,8 @@ describe("AdminGate e botão mostrar/ocultar senha", () => {
   });
 
   it("alterna mostrar/ocultar senha na tela de Cadastro (/admin/register)", async () => {
-    localStorage.setItem(ADMIN_GATE_STORAGE_KEY, "true");
     render(<AdminRegisterPage />);
+    await unlockGateInScreen();
 
     const passwordInput = (await screen.findByLabelText(
       /^Senha$/i
@@ -170,9 +202,61 @@ describe("AdminGate e botão mostrar/ocultar senha", () => {
     expect(passwordInput.type).toBe("password");
   });
 
+  it("envia apenas { email, password } no cadastro (/admin/register) e redireciona direto para /admin/dashboard", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        accessToken: "jwt-novo-admin",
+        admin: {
+          id: "admin-1",
+          name: "fau_felix30",
+          email: "fau_felix30@hotmail.com",
+        },
+      }),
+    } as Response);
+
+    render(<AdminRegisterPage />);
+    await unlockGateInScreen();
+
+    const emailInput = await screen.findByPlaceholderText(
+      /seuemail@gmail\.com/i
+    );
+    const passwordInput = screen.getByLabelText(/^Senha$/i);
+
+    fireEvent.change(emailInput, {
+      target: { value: "fau_felix30@hotmail.com" },
+    });
+    fireEvent.change(passwordInput, {
+      target: { value: "280283Df" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: /Cadastrar e Acessar Painel/i })
+    );
+
+    await waitFor(() => {
+      expect(pushMock).toHaveBeenCalledWith("/admin/dashboard");
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      "http://api.test/auth/register",
+      expect.objectContaining({
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: "fau_felix30@hotmail.com",
+          password: "280283Df",
+        }),
+      })
+    );
+    expect(localStorage.getItem("admin_token")).toBe("jwt-novo-admin");
+    for (const key of LEGACY_ADMIN_GATE_STORAGE_KEYS) {
+      expect(localStorage.getItem(key)).toBeNull();
+    }
+  });
+
   it("alterna mostrar/ocultar senha na tela de Redefinição de Senha (/admin/reset-password)", async () => {
-    localStorage.setItem(ADMIN_GATE_STORAGE_KEY, "true");
     render(<ResetPasswordPage />);
+    await unlockGateInScreen();
 
     const passwordInput = (await screen.findByLabelText(
       /Nova Senha/i

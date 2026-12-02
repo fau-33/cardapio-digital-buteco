@@ -49,19 +49,9 @@ export class AuthController {
       : 'http://localhost:3001';
   }
 
-  // rota para registrar um novo usuário (valida ADMIN_REGISTRATION_SECRET apenas se configurado)
+  // rota para registrar um novo usuário administrador com e-mail e senha
   @Post('register')
-  async register(
-    @Req() req: GoogleAuthRequest,
-    @Body() body: RegisterDto,
-  ) {
-    const headerSecret = req.headers['x-admin-registration-secret'];
-    const providedSecret =
-      typeof headerSecret === 'string' && headerSecret.trim()
-        ? headerSecret
-        : body.registrationSecret;
-
-    this.authService.assertValidRegistrationSecret(providedSecret);
+  async register(@Body() body: RegisterDto) {
     return await this.authService.register(body);
   }
 

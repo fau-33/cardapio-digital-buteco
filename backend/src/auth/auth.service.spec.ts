@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ForbiddenException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -25,35 +24,6 @@ function makeService(config: Record<string, string | undefined> = {}) {
 describe('AuthService', () => {
   afterEach(() => {
     vi.restoreAllMocks();
-  });
-
-  describe('assertValidRegistrationSecret', () => {
-    it('libera cadastro normalmente quando ADMIN_REGISTRATION_SECRET não está configurado', () => {
-      const { service } = makeService();
-      expect(() =>
-        service.assertValidRegistrationSecret(undefined),
-      ).not.toThrow();
-      expect(() =>
-        service.assertValidRegistrationSecret('qualquer'),
-      ).not.toThrow();
-    });
-
-    it('rejeita código ausente ou incorreto quando ADMIN_REGISTRATION_SECRET está configurado', () => {
-      const { service } = makeService({ ADMIN_REGISTRATION_SECRET: 'segredo' });
-      expect(() => service.assertValidRegistrationSecret(undefined)).toThrow(
-        ForbiddenException,
-      );
-      expect(() => service.assertValidRegistrationSecret('errado')).toThrow(
-        ForbiddenException,
-      );
-    });
-
-    it('aceita o código correto quando ADMIN_REGISTRATION_SECRET está configurado', () => {
-      const { service } = makeService({ ADMIN_REGISTRATION_SECRET: 'segredo' });
-      expect(() =>
-        service.assertValidRegistrationSecret(' segredo '),
-      ).not.toThrow();
-    });
   });
 
   describe('validateGoogleUser', () => {
@@ -224,6 +194,33 @@ describe('AuthService', () => {
       await expect(bcrypt.compare('Senha123', values.password)).resolves.toBe(
         true,
       );
+    });
+
+    it('cadastra administrador direto apenas com e-mail e senha sem exigir código secreto mesmo com ADMIN_REGISTRATION_SECRET no ambiente', async () => {
+      mockMx([{ exchange: 'hotmail-com.olc.protection.outlook.com', priority: 10 }]);
+      const { service, mock } = makeService({
+        ADMIN_REGISTRATION_SECRET: 'segredo-antigo-ignorado',
+      });
+      mock.queueResult([], [
+        {
+          id: 'u2',
+          name: 'fau_felix30',
+          email: 'fau_felix30@hotmail.com',
+          createdAt: new Date(),
+        },
+      ]);
+
+      const result = await service.register({
+        email: 'fau_felix30@hotmail.com',
+        password: '280283Df',
+      });
+
+      expect(result.accessToken).toEqual(expect.any(String));
+      expect(result.admin).toMatchObject({
+        id: 'u2',
+        email: 'fau_felix30@hotmail.com',
+        name: 'fau_felix30',
+      });
     });
 
     it.each(['email-invalido', 'a@b', 'admin@teste.com', 'x@mailinator.com'])(
