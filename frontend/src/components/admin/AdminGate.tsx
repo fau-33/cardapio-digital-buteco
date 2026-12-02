@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import {
+  ADMIN_GATE_STORAGE_KEY,
   attemptUnlockAdminGate,
   isAdminGateUnlocked,
 } from "@/lib/adminGate";
@@ -30,6 +31,17 @@ export function AdminGate({ children }: AdminGateProps) {
   useEffect(() => {
     setUnlocked(isAdminGateUnlocked());
     setChecked(true);
+
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key === ADMIN_GATE_STORAGE_KEY && event.newValue === "true") {
+        setUnlocked(true);
+      }
+    };
+
+    window.addEventListener("storage", handleStorage);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+    };
   }, []);
   /* eslint-enable react-hooks/set-state-in-effect */
 

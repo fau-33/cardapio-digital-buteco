@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Mail, Lock, Hash, Loader2, ArrowLeft } from "lucide-react";
+import { Mail, Lock, Hash, Loader2, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { AdminGate } from "@/components/admin/AdminGate";
 
@@ -11,6 +11,7 @@ export default function ResetPasswordPage() {
   const [email, setEmail] = useState("");
   const [token, setToken] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -125,7 +126,10 @@ export default function ResetPasswordPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
+            <label
+              htmlFor="reset-new-password"
+              className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2"
+            >
               Nova Senha
             </label>
             <div className="relative">
@@ -133,15 +137,24 @@ export default function ResetPasswordPage() {
                 <Lock size={18} />
               </span>
               <input
-                type="password"
+                id="reset-new-password"
+                type={showNewPassword ? "text" : "password"}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 required
                 minLength={6}
                 autoComplete="new-password"
-                className="w-full bg-[#0D0D0D] border border-[#27272A] rounded-xl py-3 pl-10 pr-4 text-white text-sm focus:outline-none focus:border-[#F59E0B] transition-colors placeholder:text-zinc-600"
+                className="w-full bg-[#0D0D0D] border border-[#27272A] rounded-xl py-3 pl-10 pr-11 text-white text-sm focus:outline-none focus:border-[#F59E0B] transition-colors placeholder:text-zinc-600"
                 placeholder="Nova senha (mín. 6 chars, 1 maiúscula)"
               />
+              <button
+                type="button"
+                onClick={() => setShowNewPassword((prev) => !prev)}
+                aria-label={showNewPassword ? "Ocultar senha" : "Mostrar senha"}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-500 hover:text-[#F59E0B] transition-colors cursor-pointer"
+              >
+                {showNewPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
           </div>
 

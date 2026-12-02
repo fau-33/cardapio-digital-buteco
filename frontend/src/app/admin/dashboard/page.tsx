@@ -149,6 +149,9 @@ export default function AdminDashboardPage() {
       return;
     }
 
+    // Garante que quem já está autenticado no painel tenha o desbloqueio salvo permanentemente
+    unlockAdminGate();
+
     const parsedUser = resolveAuthenticatedAdminUser();
 
     let cancelled = false;

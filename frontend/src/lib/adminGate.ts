@@ -1,4 +1,5 @@
-export const ADMIN_GATE_STORAGE_KEY = "admin_gate_unlocked";
+export const ADMIN_GATE_STORAGE_KEY = "buteco_admin_gate_unlocked_v1";
+const LEGACY_ADMIN_GATE_STORAGE_KEY = "admin_gate_unlocked";
 export const DEFAULT_ADMIN_GATE_PASSWORD = "butecodopapa2026";
 
 export function getAdminGatePassword(): string {
@@ -18,10 +19,17 @@ export function verifyAdminGatePassword(input: string): boolean {
 export function isAdminGateUnlocked(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    return (
-      localStorage.getItem(ADMIN_GATE_STORAGE_KEY) === "true" ||
-      sessionStorage.getItem(ADMIN_GATE_STORAGE_KEY) === "true"
-    );
+    if (localStorage.getItem(ADMIN_GATE_STORAGE_KEY) === "true") {
+      return true;
+    }
+
+    // Migra automaticamente navegadores já liberados pela chave anterior
+    if (localStorage.getItem(LEGACY_ADMIN_GATE_STORAGE_KEY) === "true") {
+      localStorage.setItem(ADMIN_GATE_STORAGE_KEY, "true");
+      return true;
+    }
+
+    return false;
   } catch {
     return false;
   }
@@ -34,24 +42,15 @@ export function unlockAdminGate(): void {
   } catch {
     // Ignora falha caso localStorage esteja indisponível
   }
-  try {
-    sessionStorage.setItem(ADMIN_GATE_STORAGE_KEY, "true");
-  } catch {
-    // Ignora falha caso sessionStorage esteja indisponível
-  }
 }
 
 export function lockAdminGate(): void {
   if (typeof window === "undefined") return;
   try {
     localStorage.removeItem(ADMIN_GATE_STORAGE_KEY);
+    localStorage.removeItem(LEGACY_ADMIN_GATE_STORAGE_KEY);
   } catch {
     // Ignora falha caso localStorage esteja indisponível
-  }
-  try {
-    sessionStorage.removeItem(ADMIN_GATE_STORAGE_KEY);
-  } catch {
-    // Ignora falha caso sessionStorage esteja indisponível
   }
 }
 

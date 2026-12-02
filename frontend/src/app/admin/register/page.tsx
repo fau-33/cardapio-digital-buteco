@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Lock, Mail, Loader2, ArrowLeft } from "lucide-react";
+import { Lock, Mail, Loader2, ArrowLeft, Eye, EyeOff } from "lucide-react";
 import Link from "next/link";
 import { API_URL, warmUpApi } from "@/lib/api";
 import { validateRealEmail } from "@/lib/emailValidation";
@@ -13,6 +13,7 @@ export default function AdminRegisterPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -201,7 +202,10 @@ export default function AdminRegisterPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
+            <label
+              htmlFor="register-password"
+              className="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2"
+            >
               Senha
             </label>
             <div className="relative">
@@ -209,15 +213,24 @@ export default function AdminRegisterPage() {
                 <Lock size={18} />
               </span>
               <input
-                type="password"
+                id="register-password"
+                type={showPassword ? "text" : "password"}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 minLength={6}
                 autoComplete="new-password"
-                className="w-full bg-[#0D0D0D] border border-[#27272A] rounded-xl py-3 pl-10 pr-4 text-white text-sm focus:outline-none focus:border-[#F59E0B] transition-colors"
+                className="w-full bg-[#0D0D0D] border border-[#27272A] rounded-xl py-3 pl-10 pr-11 text-white text-sm focus:outline-none focus:border-[#F59E0B] transition-colors"
                 placeholder="Mín. 6 caracteres (maiúscula e minúscula)"
               />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                className="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-500 hover:text-[#F59E0B] transition-colors cursor-pointer"
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
             <p className="text-[11px] text-zinc-500 mt-1.5">
               Use pelo menos 6 caracteres, incluindo letra maiúscula e minúscula.

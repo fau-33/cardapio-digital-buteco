@@ -21,6 +21,10 @@ describe("adminGate", () => {
     vi.unstubAllEnvs();
   });
 
+  it("usa chave fixa versionada no localStorage (buteco_admin_gate_unlocked_v1)", () => {
+    expect(ADMIN_GATE_STORAGE_KEY).toBe("buteco_admin_gate_unlocked_v1");
+  });
+
   it("usa a senha padrão quando NEXT_PUBLIC_ADMIN_GATE_PASSWORD não está definida", () => {
     expect(getAdminGatePassword()).toBe(DEFAULT_ADMIN_GATE_PASSWORD);
     expect(verifyAdminGatePassword(DEFAULT_ADMIN_GATE_PASSWORD)).toBe(true);
@@ -39,7 +43,7 @@ describe("adminGate", () => {
     expect(verifyAdminGatePassword(DEFAULT_ADMIN_GATE_PASSWORD)).toBe(false);
   });
 
-  it("não desbloqueia com senha incorreta e salva liberação no storage quando correta", () => {
+  it("persiste o desbloqueio permanentemente no localStorage mesmo após limpar sessionStorage ou remover tokens de login", () => {
     expect(isAdminGateUnlocked()).toBe(false);
 
     expect(attemptUnlockAdminGate("errada")).toBe(false);
@@ -48,12 +52,20 @@ describe("adminGate", () => {
     expect(attemptUnlockAdminGate(DEFAULT_ADMIN_GATE_PASSWORD)).toBe(true);
     expect(isAdminGateUnlocked()).toBe(true);
     expect(localStorage.getItem(ADMIN_GATE_STORAGE_KEY)).toBe("true");
-    expect(sessionStorage.getItem(ADMIN_GATE_STORAGE_KEY)).toBe("true");
+
+    // Simula fechamento da aba (sessionStorage limpo) e logout (remoção de admin_token/admin_user)
+    sessionStorage.clear();
+    localStorage.removeItem("admin_token");
+    localStorage.removeItem("admin_user");
+
+    expect(isAdminGateUnlocked()).toBe(true);
   });
 
-  it("reconhece liberação salva apenas no sessionStorage e permite bloquear novamente", () => {
-    sessionStorage.setItem(ADMIN_GATE_STORAGE_KEY, "true");
+  it("migra automaticamente desbloqueio salvo na chave legada (admin_gate_unlocked)", () => {
+    localStorage.setItem("admin_gate_unlocked", "true");
+
     expect(isAdminGateUnlocked()).toBe(true);
+    expect(localStorage.getItem(ADMIN_GATE_STORAGE_KEY)).toBe("true");
 
     lockAdminGate();
     expect(isAdminGateUnlocked()).toBe(false);
