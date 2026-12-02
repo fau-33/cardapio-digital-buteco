@@ -22,13 +22,20 @@ import {
 import { API_URL, warmUpApi } from "@/lib/api";
 import { isAuthenticatedDeveloper } from "@/lib/devAccess";
 import {
+  DEFAULT_BAR_LOGO_SRC,
   OFFICIAL_MENU_URL,
   SHORT_MENU_DOMAIN,
   getQrCodeImageUrl,
+  loadSavedQrLogo,
+  generateRawQrCodePngBlob,
   generateMediumTableLabelPngBlob,
   generateA4FourMediumLabelsPngBlob,
   printA4FourMediumLabels,
 } from "@/lib/qrPlaque";
+import {
+  QrCodeWithLogoPreview,
+  QrLogoControls,
+} from "@/components/admin/QrLogoControls";
 
 export default function DeveloperQrCodePage() {
   const router = useRouter();
@@ -38,6 +45,7 @@ export default function DeveloperQrCodePage() {
   const [downloadingA4Sheet, setDownloadingA4Sheet] = useState(false);
   const [printingA4Sheet, setPrintingA4Sheet] = useState(false);
   const [downloadingRawQr, setDownloadingRawQr] = useState(false);
+  const [logoSrc, setLogoSrc] = useState<string | null>(DEFAULT_BAR_LOGO_SRC);
   const [feedback, setFeedback] = useState<string | null>(null);
 
   useEffect(() => {
@@ -66,6 +74,7 @@ export default function DeveloperQrCodePage() {
 
     // Verificação de token e permissão de desenvolvedor só é possível no cliente, após a hidratação.
     // eslint-disable-next-line react-hooks/set-state-in-effect
+    setLogoSrc(loadSavedQrLogo());
     setAuthChecked(true);
   }, [router]);
 
@@ -100,7 +109,10 @@ export default function DeveloperQrCodePage() {
   const handleDownloadMediumLabel = async () => {
     setDownloadingMediumLabel(true);
     try {
-      const blob = await generateMediumTableLabelPngBlob(OFFICIAL_MENU_URL);
+      const blob = await generateMediumTableLabelPngBlob(
+        OFFICIAL_MENU_URL,
+        logoSrc
+      );
       const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = blobUrl;
@@ -120,7 +132,10 @@ export default function DeveloperQrCodePage() {
   const handleDownloadA4Sheet = async () => {
     setDownloadingA4Sheet(true);
     try {
-      const blob = await generateA4FourMediumLabelsPngBlob(OFFICIAL_MENU_URL);
+      const blob = await generateA4FourMediumLabelsPngBlob(
+        OFFICIAL_MENU_URL,
+        logoSrc
+      );
       const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = blobUrl;
@@ -142,7 +157,7 @@ export default function DeveloperQrCodePage() {
   const handlePrintA4Sheet = async () => {
     setPrintingA4Sheet(true);
     try {
-      await printA4FourMediumLabels(OFFICIAL_MENU_URL);
+      await printA4FourMediumLabels(OFFICIAL_MENU_URL, logoSrc);
       showNotice("Janela de impressão da Folha A4 (4 etiquetas) aberta!");
     } catch (err: unknown) {
       showNotice(
@@ -158,9 +173,7 @@ export default function DeveloperQrCodePage() {
   const handleDownloadRawQrCode = async () => {
     setDownloadingRawQr(true);
     try {
-      const response = await fetch(qrCodeImageUrl);
-      if (!response.ok) throw new Error("Falha ao gerar arquivo PNG.");
-      const blob = await response.blob();
+      const blob = await generateRawQrCodePngBlob(OFFICIAL_MENU_URL, logoSrc);
       const blobUrl = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = blobUrl;
@@ -169,7 +182,7 @@ export default function DeveloperQrCodePage() {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(blobUrl);
-      showNotice("QR Code puro (1000×1000 PNG) baixado!");
+      showNotice("QR Code (1000×1000 PNG) baixado com sucesso!");
     } catch {
       window.open(qrCodeImageUrl, "_blank", "noopener,noreferrer");
     } finally {
@@ -245,15 +258,13 @@ export default function DeveloperQrCodePage() {
                   CARDÁPIO DIGITAL
                 </div>
 
-                {/* Moldura Branca do QR Code (~5,5cm x 5,5cm) */}
+                {/* Moldura Branca do QR Code (~5,5cm x 5,5cm) com Logo Centralizada */}
                 <div className="mt-3 bg-white p-2.5 rounded-2xl border-2 border-[#F59E0B] shadow-md">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={qrCodeImageUrl}
-                    alt={`QR Code do Cardápio Digital - ${OFFICIAL_MENU_URL}`}
-                    width={192}
-                    height={192}
-                    className="w-40 h-40 sm:w-44 sm:h-44 object-contain"
+                  <QrCodeWithLogoPreview
+                    qrCodeImageUrl={qrCodeImageUrl}
+                    menuUrl={OFFICIAL_MENU_URL}
+                    logoSrc={logoSrc}
+                    sizeClassName="w-40 h-40 sm:w-44 sm:h-44"
                   />
                 </div>
 
@@ -355,6 +366,13 @@ export default function DeveloperQrCodePage() {
                   </button>
                 </div>
               </div>
+
+              {/* Seletor / Upload da Logo no Centro do QR Code */}
+              <QrLogoControls
+                logoSrc={logoSrc}
+                onChangeLogo={setLogoSrc}
+                onNotice={showNotice}
+              />
 
               {/* Botões Principais: Folha A4 (4 Etiquetas) + Etiqueta Média Individual (PNG) */}
               <div className="pt-2 space-y-2.5">

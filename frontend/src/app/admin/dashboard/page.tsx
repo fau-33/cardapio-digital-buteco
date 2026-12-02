@@ -18,13 +18,19 @@ import {
 } from "@/lib/devAccess";
 import { getProductImageAlt, getProductImageUrl } from "@/lib/productImage";
 import {
+  DEFAULT_BAR_LOGO_SRC,
   OFFICIAL_MENU_URL,
   SHORT_MENU_DOMAIN,
   getQrCodeImageUrl,
+  loadSavedQrLogo,
   generateMediumTableLabelPngBlob,
   generateA4FourMediumLabelsPngBlob,
   printA4FourMediumLabels,
 } from "@/lib/qrPlaque";
+import {
+  QrCodeWithLogoPreview,
+  QrLogoControls,
+} from "@/components/admin/QrLogoControls";
 import {
   Plus,
   Pencil,
@@ -102,6 +108,9 @@ export default function AdminDashboardPage() {
 
   // Modal de Plaquinha de Mesa (QR Code Cardápio Digital)
   const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [qrLogoSrc, setQrLogoSrc] = useState<string | null>(
+    DEFAULT_BAR_LOGO_SRC
+  );
   const [downloadingPlaque, setDownloadingPlaque] = useState(false);
   const [downloadingA4Sheet, setDownloadingA4Sheet] = useState(false);
   const [printingPlaque, setPrintingPlaque] = useState(false);
@@ -647,7 +656,10 @@ export default function AdminDashboardPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <button
               type="button"
-              onClick={() => setQrModalOpen(true)}
+              onClick={() => {
+                setQrLogoSrc(loadSavedQrLogo());
+                setQrModalOpen(true);
+              }}
               className="inline-flex items-center gap-1.5 text-xs font-extrabold bg-[#F59E0B] hover:bg-[#d9822b] text-black px-3 py-2 rounded-xl transition-colors shadow-md shadow-amber-500/15 cursor-pointer"
               title="Visualizar e baixar Plaquinha de Mesa com QR Code do Cardápio Digital"
             >
@@ -1419,13 +1431,11 @@ export default function AdminDashboardPage() {
                   </div>
 
                   <div className="mt-2.5 bg-white p-2 rounded-2xl border-2 border-[#F59E0B]">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={getQrCodeImageUrl(OFFICIAL_MENU_URL)}
-                      alt={`QR Code Cardápio Digital - ${OFFICIAL_MENU_URL}`}
-                      width={176}
-                      height={176}
-                      className="w-36 h-36 sm:w-40 sm:h-40 object-contain"
+                    <QrCodeWithLogoPreview
+                      qrCodeImageUrl={getQrCodeImageUrl(OFFICIAL_MENU_URL)}
+                      menuUrl={OFFICIAL_MENU_URL}
+                      logoSrc={qrLogoSrc}
+                      sizeClassName="w-36 h-36 sm:w-40 sm:h-40"
                     />
                   </div>
 
@@ -1458,6 +1468,13 @@ export default function AdminDashboardPage() {
               </p>
             </div>
 
+            <QrLogoControls
+              logoSrc={qrLogoSrc}
+              onChangeLogo={setQrLogoSrc}
+              onNotice={(msg) => showToast("success", msg)}
+              compact
+            />
+
             <div className="space-y-2.5">
               {/* Botão 1: Baixar Folha A4 (4 Etiquetas p/ Recortar) */}
               <button
@@ -1467,7 +1484,8 @@ export default function AdminDashboardPage() {
                   setDownloadingA4Sheet(true);
                   try {
                     const blob = await generateA4FourMediumLabelsPngBlob(
-                      OFFICIAL_MENU_URL
+                      OFFICIAL_MENU_URL,
+                      qrLogoSrc
                     );
                     const blobUrl = URL.createObjectURL(blob);
                     const link = document.createElement("a");
@@ -1515,7 +1533,8 @@ export default function AdminDashboardPage() {
                   setDownloadingPlaque(true);
                   try {
                     const blob = await generateMediumTableLabelPngBlob(
-                      OFFICIAL_MENU_URL
+                      OFFICIAL_MENU_URL,
+                      qrLogoSrc
                     );
                     const blobUrl = URL.createObjectURL(blob);
                     const link = document.createElement("a");
@@ -1561,7 +1580,7 @@ export default function AdminDashboardPage() {
                 onClick={async () => {
                   setPrintingPlaque(true);
                   try {
-                    await printA4FourMediumLabels(OFFICIAL_MENU_URL);
+                    await printA4FourMediumLabels(OFFICIAL_MENU_URL, qrLogoSrc);
                   } catch (err: unknown) {
                     showToast(
                       "error",

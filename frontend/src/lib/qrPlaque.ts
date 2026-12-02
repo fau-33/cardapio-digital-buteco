@@ -6,10 +6,83 @@ export const SHORT_MENU_DOMAIN = OFFICIAL_MENU_URL.replace(
   ""
 ).replace(/\/+$/, "");
 
+export const DEFAULT_BAR_LOGO_SRC = "/logo-buteco.png";
+export const QR_LOGO_STORAGE_KEY = "buteco_qr_logo_src_v1";
+export const QR_LOGO_NONE_VALUE = "none";
+
+/**
+ * Proporção da moldura central da logo sobre a largura do QR Code (21%).
+ * Fica dentro da faixa recomendada de 20%–22%, preservando leitura instantânea
+ * graças à correção de erro ECC H (30% de redundância).
+ */
+export const QR_LOGO_BADGE_RATIO = 0.21;
+
 export function getQrCodeImageUrl(url: string = OFFICIAL_MENU_URL): string {
   return `https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&format=png&margin=20&ecc=H&data=${encodeURIComponent(
     url
   )}`;
+}
+
+export function loadSavedQrLogo(): string | null {
+  if (typeof window === "undefined") return DEFAULT_BAR_LOGO_SRC;
+  try {
+    const saved = localStorage.getItem(QR_LOGO_STORAGE_KEY);
+    if (saved === QR_LOGO_NONE_VALUE) {
+      return null;
+    }
+    if (saved && saved.trim().length > 0) {
+      return saved;
+    }
+    return DEFAULT_BAR_LOGO_SRC;
+  } catch {
+    return DEFAULT_BAR_LOGO_SRC;
+  }
+}
+
+export function saveQrLogo(logoSrc: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (!logoSrc) {
+      localStorage.setItem(QR_LOGO_STORAGE_KEY, QR_LOGO_NONE_VALUE);
+      return;
+    }
+    localStorage.setItem(QR_LOGO_STORAGE_KEY, logoSrc);
+  } catch {
+    // Ignora falha de quota/indisponibilidade do localStorage
+  }
+}
+
+const ACCEPTED_LOGO_MIME_TYPES = new Set([
+  "image/png",
+  "image/jpeg",
+  "image/jpg",
+  "image/webp",
+]);
+
+export function readImageFileAsDataUrl(file: File): Promise<string> {
+  if (
+    file.type &&
+    !ACCEPTED_LOGO_MIME_TYPES.has(file.type.toLowerCase()) &&
+    !file.type.toLowerCase().startsWith("image/")
+  ) {
+    return Promise.reject(
+      new Error("Formato inválido. Selecione uma imagem PNG, JPG ou WebP.")
+    );
+  }
+
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string" && reader.result.startsWith("data:")) {
+        resolve(reader.result);
+      } else {
+        reject(new Error("Não foi possível ler a imagem selecionada."));
+      }
+    };
+    reader.onerror = () =>
+      reject(new Error("Não foi possível ler a imagem selecionada."));
+    reader.readAsDataURL(file);
+  });
 }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
@@ -58,6 +131,86 @@ async function fetchQrCodeImage(menuUrl: string): Promise<HTMLImageElement> {
   }
 }
 
+async function loadLogoImage(
+  logoSrc?: string | null
+): Promise<HTMLImageElement | null> {
+  const trimmed = (logoSrc ?? "").trim();
+  if (!trimmed) return null;
+
+  // DataURL local carregado via FileReader nunca causa tainted canvas
+  if (trimmed.startsWith("data:")) {
+    return loadImage(trimmed);
+  }
+
+  // Para assets em public/ ou URLs, tenta carregar como Blob local para evitar erro de CORS
+  try {
+    const response = await fetch(trimmed);
+    if (response.ok) {
+      const blob = await response.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      try {
+        return await loadImage(objectUrl);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    }
+  } catch {
+    // Fallback abaixo com crossOrigin = "anonymous"
+  }
+
+  return loadImage(trimmed);
+}
+
+/**
+ * Desenha a logo centralizada sobre o QR Code com fundo branco arredondado e borda suave,
+ * ocupando ~21% da largura do QR Code (seguro para ECC H - 30% de redundância)
+ * e preservando a proporção original (object-contain).
+ */
+export function drawLogoCenteredOnQr(
+  ctx: CanvasRenderingContext2D,
+  logoImg: HTMLImageElement,
+  qrX: number,
+  qrY: number,
+  qrSize: number
+) {
+  const badgeSize = qrSize * QR_LOGO_BADGE_RATIO;
+  const badgeX = qrX + (qrSize - badgeSize) / 2;
+  const badgeY = qrY + (qrSize - badgeSize) / 2;
+  const badgeRadius = badgeSize * 0.26;
+
+  ctx.save();
+
+  // Moldura branca arredondada com borda suave para separar a logo dos módulos do QR Code
+  drawRoundedRect(ctx, badgeX, badgeY, badgeSize, badgeSize, badgeRadius);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fill();
+  ctx.lineWidth = Math.max(2, qrSize * 0.0045);
+  ctx.strokeStyle = "#E4E4E7";
+  ctx.stroke();
+
+  // Área interna com respiro e recorte arredondado (object-contain preservando proporção)
+  const innerPad = badgeSize * 0.11;
+  const innerSize = badgeSize - innerPad * 2;
+  const innerX = badgeX + innerPad;
+  const innerY = badgeY + innerPad;
+  const innerRadius = Math.max(4, badgeRadius - innerPad * 0.5);
+
+  drawRoundedRect(ctx, innerX, innerY, innerSize, innerSize, innerRadius);
+  ctx.clip();
+
+  const naturalW = logoImg.naturalWidth || logoImg.width || innerSize;
+  const naturalH = logoImg.naturalHeight || logoImg.height || innerSize;
+  const scale = Math.min(innerSize / naturalW, innerSize / naturalH);
+  const drawW = naturalW * scale;
+  const drawH = naturalH * scale;
+  const drawX = innerX + (innerSize - drawW) / 2;
+  const drawY = innerY + (innerSize - drawH) / 2;
+
+  ctx.drawImage(logoImg, drawX, drawY, drawW, drawH);
+
+  ctx.restore();
+}
+
 function canvasToPngBlob(
   canvas: HTMLCanvasElement,
   errorMessage: string
@@ -79,7 +232,7 @@ function canvasToPngBlob(
  * ideal para colar no canto da mesa com Papel Contact:
  * - Topo: BUTECO DO PAPÁ
  * - Destaque: Faixa CARDÁPIO DIGITAL em alto contraste
- * - Centro: QR Code nítido (~5,5cm x 5,5cm -> 550x550px)
+ * - Centro: QR Code nítido (~5,5cm x 5,5cm -> 530x530px) com logo opcional centralizada
  * - Rodapé: "Aponte a câmera do celular para abrir"
  */
 function drawMediumLabelCard(
@@ -89,7 +242,8 @@ function drawMediumLabelCard(
   y: number,
   width: number,
   height: number,
-  menuUrl: string = OFFICIAL_MENU_URL
+  menuUrl: string = OFFICIAL_MENU_URL,
+  logoImg: HTMLImageElement | null = null
 ) {
   const scaleX = width / 900;
   const scaleY = height / 1100;
@@ -149,11 +303,15 @@ function drawMediumLabelCard(
   ctx.stroke();
   ctx.restore();
 
-  // QR Code interno com 550x550 (5,5 cm x 5,5 cm exatos na escala 100px/cm)
+  // QR Code interno com 530x530 (com logo centralizada opcional)
   const qrInnerSize = 530 * s;
   const qrInnerX = (width - qrInnerSize) / 2;
   const qrInnerY = qrBoxY + (qrBoxSize - qrInnerSize) / 2;
   ctx.drawImage(qrImg, qrInnerX, qrInnerY, qrInnerSize, qrInnerSize);
+
+  if (logoImg) {
+    drawLogoCenteredOnQr(ctx, logoImg, qrInnerX, qrInnerY, qrInnerSize);
+  }
 
   // 4. Rodapé: Texto curto "Aponte a câmera do celular para abrir"
   ctx.fillStyle = "#FFFFFF";
@@ -192,15 +350,52 @@ function drawMediumLabelCard(
 }
 
 /**
- * Gera um PNG de alta resolução de 1 Etiqueta Média (9cm x 11cm -> 980x1180px com margem de corte)
+ * Gera um PNG 1000x1000 somente com o QR Code em alta resolução (com logo centralizada opcional).
+ */
+export async function generateRawQrCodePngBlob(
+  menuUrl: string = OFFICIAL_MENU_URL,
+  logoSrc?: string | null
+): Promise<Blob> {
+  const [qrImg, logoImg] = await Promise.all([
+    fetchQrCodeImage(menuUrl),
+    loadLogoImage(logoSrc),
+  ]);
+
+  const size = 1000;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    throw new Error("Contexto 2D do Canvas indisponível.");
+  }
+
+  ctx.fillStyle = "#FFFFFF";
+  ctx.fillRect(0, 0, size, size);
+  ctx.drawImage(qrImg, 0, 0, size, size);
+
+  if (logoImg) {
+    drawLogoCenteredOnQr(ctx, logoImg, 0, 0, size);
+  }
+
+  return canvasToPngBlob(canvas, "Falha ao exportar PNG do QR Code (1000×1000).");
+}
+
+/**
+ * Gera um PNG de alta resolução de 1 Etiqueta Média (9cm x 11cm -> 990x1190px com margem de corte)
  * ideal para impressão avulsa e aplicação com papel contact na mesa.
  */
 export async function generateMediumTableLabelPngBlob(
-  menuUrl: string = OFFICIAL_MENU_URL
+  menuUrl: string = OFFICIAL_MENU_URL,
+  logoSrc?: string | null
 ): Promise<Blob> {
-  const qrImg = await fetchQrCodeImage(menuUrl);
+  const [qrImg, logoImg] = await Promise.all([
+    fetchQrCodeImage(menuUrl),
+    loadLogoImage(logoSrc),
+  ]);
 
-  // Escala de 100px por cm: etiqueta 9x11cm = 900x1100px + margem de respiro/corte (40px cada lado)
+  // Escala de 100px por cm: etiqueta 9x11cm = 900x1100px + margem de respiro/corte (45px cada lado)
   const labelW = 900;
   const labelH = 1100;
   const bleed = 45;
@@ -230,7 +425,7 @@ export async function generateMediumTableLabelPngBlob(
   ctx.restore();
 
   // Desenha a etiqueta média (9x11cm) centralizada
-  drawMediumLabelCard(ctx, qrImg, bleed, bleed, labelW, labelH, menuUrl);
+  drawMediumLabelCard(ctx, qrImg, bleed, bleed, labelW, labelH, menuUrl, logoImg);
 
   return canvasToPngBlob(
     canvas,
@@ -239,14 +434,18 @@ export async function generateMediumTableLabelPngBlob(
 }
 
 /**
- * Gera uma Folha A4 (210mm x 297mm em 300 DPI -> 2480x3508px) com 4 Etiquetas Médias
+ * Gera uma Folha A4 (210mm x 297mm -> 2100x2970px) com 4 Etiquetas Médias
  * organizadas em grade 2x2 (aprox. 9cm x 11cm cada), com margem de respiro e linhas
  * tracejadas de guia de corte para facilitar o recorte e colagem com Papel Contact.
  */
 export async function generateA4FourMediumLabelsPngBlob(
-  menuUrl: string = OFFICIAL_MENU_URL
+  menuUrl: string = OFFICIAL_MENU_URL,
+  logoSrc?: string | null
 ): Promise<Blob> {
-  const qrImg = await fetchQrCodeImage(menuUrl);
+  const [qrImg, logoImg] = await Promise.all([
+    fetchQrCodeImage(menuUrl),
+    loadLogoImage(logoSrc),
+  ]);
 
   // A4 a ~100px/cm (21cm x 29,7cm -> 2100 x 2970px, mantendo proporção exata 210x297mm)
   const sheetW = 2100;
@@ -321,8 +520,8 @@ export async function generateA4FourMediumLabelsPngBlob(
       ctx.stroke();
       ctx.restore();
 
-      // Desenha a Etiqueta Média (9x11cm)
-      drawMediumLabelCard(ctx, qrImg, lx, ly, labelW, labelH, menuUrl);
+      // Desenha a Etiqueta Média (9x11cm) com logo opcional centralizada no QR Code
+      drawMediumLabelCard(ctx, qrImg, lx, ly, labelW, labelH, menuUrl, logoImg);
     }
   }
 
@@ -375,9 +574,10 @@ export async function generateA4FourMediumLabelsPngBlob(
  * pronta para imprimir em escala 100% ou salvar em PDF.
  */
 export async function printA4FourMediumLabels(
-  menuUrl: string = OFFICIAL_MENU_URL
+  menuUrl: string = OFFICIAL_MENU_URL,
+  logoSrc?: string | null
 ) {
-  const blob = await generateA4FourMediumLabelsPngBlob(menuUrl);
+  const blob = await generateA4FourMediumLabelsPngBlob(menuUrl, logoSrc);
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onloadend = () => resolve(String(reader.result));
@@ -446,16 +646,20 @@ export async function printA4FourMediumLabels(
  * Mantém compatibilidade com os nomes anteriores apontando para a Etiqueta Média (9x11cm).
  */
 export async function generateTablePlaquePngBlob(
-  menuUrl: string = OFFICIAL_MENU_URL
+  menuUrl: string = OFFICIAL_MENU_URL,
+  logoSrc?: string | null
 ): Promise<Blob> {
-  return generateMediumTableLabelPngBlob(menuUrl);
+  return generateMediumTableLabelPngBlob(menuUrl, logoSrc);
 }
 
 /**
  * Abre janela de impressão limpa com 1 etiqueta média (9cm x 11cm) em tamanho real.
  */
-export async function printTablePlaque(menuUrl: string = OFFICIAL_MENU_URL) {
-  const blob = await generateMediumTableLabelPngBlob(menuUrl);
+export async function printTablePlaque(
+  menuUrl: string = OFFICIAL_MENU_URL,
+  logoSrc?: string | null
+) {
+  const blob = await generateMediumTableLabelPngBlob(menuUrl, logoSrc);
   const dataUrl = await new Promise<string>((resolve, reject) => {
     const reader = new FileReader();
     reader.onloadend = () => resolve(String(reader.result));
