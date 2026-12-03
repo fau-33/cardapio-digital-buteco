@@ -79,6 +79,11 @@ describe("Gerador de Etiqueta / QR Code com Logo (/admin/dev)", () => {
     render(<DeveloperQrCodePage />);
 
     const badge = await screen.findByTestId("qr-logo-preview-badge");
+    expect(badge.className).toContain("w-[28%]");
+    expect(badge.className).toContain("h-[28%]");
+    expect(
+      screen.getByText("Logo oficial do Buteco ativa (28% • ECC H)")
+    ).toBeInTheDocument();
     const previewImg = badge.querySelector("img") as HTMLImageElement;
     expect(previewImg.getAttribute("src")).toBe(DEFAULT_BAR_LOGO_SRC);
 
@@ -128,6 +133,10 @@ describe("Gerador de Etiqueta / QR Code com Logo (/admin/dev)", () => {
       expect(src).toMatch(/^data:image\/png;base64,/);
       uploadedDataUrl = src;
     });
+
+    expect(
+      screen.getByText("Logo personalizada ativa (28% • ECC H)")
+    ).toBeInTheDocument();
 
     expect(localStorage.getItem(QR_LOGO_STORAGE_KEY)).toBe(uploadedDataUrl);
 

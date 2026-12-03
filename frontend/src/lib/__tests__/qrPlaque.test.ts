@@ -56,12 +56,12 @@ describe("qrPlaque (logo centralizada no QR Code e exportações)", () => {
     vi.restoreAllMocks();
   });
 
-  it("gera URL do QR Code com ECC H (30% de redundância) e usa proporção segura de logo (20%–22%)", () => {
+  it("gera URL do QR Code com ECC H (30% de redundância) e usa proporção de logo de 28% dentro do limite seguro", () => {
     const url = getQrCodeImageUrl("https://cardapio-buteco-papa.vercel.app");
     expect(url).toContain("ecc=H");
     expect(url).toContain("size=1000x1000");
-    expect(QR_LOGO_BADGE_RATIO).toBeGreaterThanOrEqual(0.2);
-    expect(QR_LOGO_BADGE_RATIO).toBeLessThanOrEqual(0.22);
+    expect(QR_LOGO_BADGE_RATIO).toBe(0.28);
+    expect(QR_LOGO_BADGE_RATIO).toBeLessThan(0.3);
   });
 
   it("salva e carrega a preferência da logo no localStorage (padrão, personalizada e removida)", () => {
@@ -93,7 +93,7 @@ describe("qrPlaque (logo centralizada no QR Code e exportações)", () => {
     );
   });
 
-  it("desenha a logo centralizada no QR Code preservando proporção (object-contain) dentro da moldura branca de 21%", () => {
+  it("desenha a logo centralizada no QR Code preservando proporção (object-contain) dentro da moldura branca de 28%", () => {
     const ctx = createMockCanvasContext();
     const logoImg = {
       naturalWidth: 400,
@@ -118,8 +118,9 @@ describe("qrPlaque (logo centralizada no QR Code e exportações)", () => {
     const [, drawX, drawY, drawW, drawH] = ctx.drawImage.mock.calls[0];
     // Proporção 2:1 preservada
     expect(drawW / drawH).toBeCloseTo(2, 2);
-    // Largura desenhada menor que a moldura de 21% (210px) por conta do padding interno
-    expect(drawW).toBeLessThan(210);
+    // Largura desenhada ocupa quase toda a moldura de 28% (280px), mantendo padding reduzido
+    expect(drawW).toBeGreaterThan(250);
+    expect(drawW).toBeLessThan(280);
     // Centralizada no QR (centro em x=600, y=700)
     expect(drawX + drawW / 2).toBeCloseTo(600, 1);
     expect(drawY + drawH / 2).toBeCloseTo(700, 1);

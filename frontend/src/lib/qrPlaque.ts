@@ -11,11 +11,11 @@ export const QR_LOGO_STORAGE_KEY = "buteco_qr_logo_src_v1";
 export const QR_LOGO_NONE_VALUE = "none";
 
 /**
- * Proporção da moldura central da logo sobre a largura do QR Code (21%).
- * Fica dentro da faixa recomendada de 20%–22%, preservando leitura instantânea
- * graças à correção de erro ECC H (30% de redundância).
+ * Proporção da moldura central da logo sobre a largura do QR Code (28%).
+ * Mantém a logo bem visível dentro do limite seguro de leitura da correção
+ * de erro ECC H (30% de redundância).
  */
-export const QR_LOGO_BADGE_RATIO = 0.21;
+export const QR_LOGO_BADGE_RATIO = 0.28;
 
 export function getQrCodeImageUrl(url: string = OFFICIAL_MENU_URL): string {
   return `https://api.qrserver.com/v1/create-qr-code/?size=1000x1000&format=png&margin=20&ecc=H&data=${encodeURIComponent(
@@ -163,7 +163,7 @@ async function loadLogoImage(
 
 /**
  * Desenha a logo centralizada sobre o QR Code com fundo branco arredondado e borda suave,
- * ocupando ~21% da largura do QR Code (seguro para ECC H - 30% de redundância)
+ * ocupando ~28% da largura do QR Code (limite seguro para ECC H - 30% de redundância)
  * e preservando a proporção original (object-contain).
  */
 export function drawLogoCenteredOnQr(
@@ -188,8 +188,8 @@ export function drawLogoCenteredOnQr(
   ctx.strokeStyle = "#E4E4E7";
   ctx.stroke();
 
-  // Área interna com respiro e recorte arredondado (object-contain preservando proporção)
-  const innerPad = badgeSize * 0.11;
+  // Área interna com padding reduzido para a logo ocupar quase toda a área do badge (object-contain)
+  const innerPad = badgeSize * 0.04;
   const innerSize = badgeSize - innerPad * 2;
   const innerX = badgeX + innerPad;
   const innerY = badgeY + innerPad;

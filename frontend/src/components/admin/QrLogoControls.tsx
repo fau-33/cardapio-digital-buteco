@@ -34,7 +34,7 @@ export function QrCodeWithLogoPreview({
       {logoSrc && (
         <div
           data-testid="qr-logo-preview-badge"
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[21%] h-[21%] rounded-[26%] bg-white border border-zinc-200 shadow-sm p-[2.3%] flex items-center justify-center overflow-hidden"
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[28%] h-[28%] rounded-[26%] bg-white border border-zinc-200 shadow-sm p-[1.1%] flex items-center justify-center overflow-hidden"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -125,8 +125,8 @@ export function QrLogoControls({
             <p className="text-[10px] text-zinc-400 truncate">
               {logoSrc
                 ? isDefaultLogo
-                  ? "Logo oficial do Buteco ativa (21% • ECC H)"
-                  : "Logo personalizada ativa (21% • ECC H)"
+                  ? "Logo oficial do Buteco ativa (28% • ECC H)"
+                  : "Logo personalizada ativa (28% • ECC H)"
                 : "Sem logo — exibindo QR Code limpo"}
             </p>
           </div>
