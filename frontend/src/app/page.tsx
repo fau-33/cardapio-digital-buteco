@@ -12,6 +12,7 @@ import { Header } from "@/components/menu/Header";
 import { CategoryTabs } from "@/components/menu/CategoryTabs";
 import { ProductCard } from "@/components/menu/ProductCard";
 import { Footer } from "@/components/menu/Footer";
+import { CatMeowSound } from "@/components/CatMeowSound";
 
 function resolveSelectedCategoryId(
   nextCategories: Category[],
@@ -106,6 +107,7 @@ export default function HomePage() {
 
   return (
     <main className="min-h-screen bg-[#0D0D0D] text-white flex flex-col justify-between pb-0">
+      <CatMeowSound />
       <div>
         <Header />
 
