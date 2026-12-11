@@ -80,7 +80,6 @@ export function CategoryTabs({
     }
   };
 
-  // Handlers para arrastar com o mouse com prevenção de conflito com cliques
   const handleMouseDown = (e: React.MouseEvent) => {
     setIsDragging(true);
     setHasMoved(false);
@@ -108,26 +107,25 @@ export function CategoryTabs({
 
   return (
     <div
-      className="w-full bg-[#0D0D0D]/90 backdrop-blur sticky top-0 z-20 border-b border-[#27272A]"
+      className="w-full sticky top-0 z-30 backdrop-blur-xl bg-[#0B0B0D]/85 border-b border-white/10"
       role="region"
       aria-label="Categorias do cardápio"
     >
-      <div className="max-w-3xl mx-auto relative flex items-center px-1">
-        {/* Seta Esquerda (Visível em Mobile e Desktop) */}
+      <div className="max-w-4xl mx-auto relative flex items-center px-2">
         {showLeftArrow && (
           <button
+            type="button"
             onClick={() => {
               scrollByAmount(-180);
               handlePrevCategory();
             }}
-            className="absolute left-1 z-10 bg-[#18181B]/95 hover:bg-[#27272A] text-amber-500 border border-[#27272A] p-2 rounded-full shadow-lg transition-all flex items-center justify-center backdrop-blur active:scale-95 touch-manipulation"
+            className="absolute left-1.5 z-10 bg-[#141418]/95 hover:bg-[#1E1E26] text-[#F59E0B] border border-white/10 p-2 rounded-full shadow-lg shadow-black/50 transition-all flex items-center justify-center backdrop-blur-md active:scale-95 touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
             aria-label="Categoria anterior"
           >
-            <ChevronLeft size={18} />
+            <ChevronLeft size={16} aria-hidden="true" />
           </button>
         )}
 
-        {/* Lista de Categorias com Rolagem Suave, Touch e Mouse Drag */}
         <nav
           ref={scrollRef}
           onScroll={checkScroll}
@@ -135,7 +133,7 @@ export function CategoryTabs({
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
           onMouseLeave={handleMouseUp}
-          className="w-full overflow-x-auto py-4 px-8 no-scrollbar flex items-center gap-2 select-none cursor-grab active:cursor-grabbing scroll-smooth"
+          className="w-full overflow-x-auto py-3.5 px-7 no-scrollbar flex items-center gap-2 select-none cursor-grab active:cursor-grabbing scroll-smooth"
         >
           {categories.map((category) => {
             const isActive = selectedCategoryId === category.id;
@@ -143,6 +141,7 @@ export function CategoryTabs({
             return (
               <button
                 key={category.id}
+                type="button"
                 data-category-id={category.id}
                 onClick={(e) => {
                   if (hasMoved) {
@@ -151,10 +150,10 @@ export function CategoryTabs({
                   }
                   onSelectCategory(category.id);
                 }}
-                className={`px-5 py-2.5 rounded-full text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-all duration-200 shrink-0 ${
+                className={`px-4 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition-all duration-200 shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0B0D] ${
                   isActive
-                    ? "bg-[#F59E0B] text-black shadow-md shadow-amber-500/20 scale-105 font-extrabold"
-                    : "bg-[#18181B] text-zinc-400 hover:text-white hover:bg-[#27272A] border border-[#27272A]"
+                    ? "bg-[#F59E0B] text-[#0B0B0D] shadow-md shadow-amber-500/25 font-bold"
+                    : "bg-[#141418] text-zinc-300 hover:text-[#F5F5F4] hover:bg-[#1E1E26] border border-white/10"
                 }`}
                 aria-pressed={isActive}
               >
@@ -164,17 +163,17 @@ export function CategoryTabs({
           })}
         </nav>
 
-        {/* Seta Direita (Visível em Mobile e Desktop) */}
         {showRightArrow && (
           <button
+            type="button"
             onClick={() => {
               scrollByAmount(180);
               handleNextCategory();
             }}
-            className="absolute right-1 z-10 bg-[#18181B]/95 hover:bg-[#27272A] text-amber-500 border border-[#27272A] p-2 rounded-full shadow-lg transition-all flex items-center justify-center backdrop-blur active:scale-95 touch-manipulation"
+            className="absolute right-1.5 z-10 bg-[#141418]/95 hover:bg-[#1E1E26] text-[#F59E0B] border border-white/10 p-2 rounded-full shadow-lg shadow-black/50 transition-all flex items-center justify-center backdrop-blur-md active:scale-95 touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F59E0B]"
             aria-label="Próxima categoria"
           >
-            <ChevronRight size={18} />
+            <ChevronRight size={16} aria-hidden="true" />
           </button>
         )}
       </div>

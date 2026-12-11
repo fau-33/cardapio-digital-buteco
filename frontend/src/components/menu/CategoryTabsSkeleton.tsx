@@ -2,14 +2,17 @@
 
 export function CategoryTabsSkeleton() {
   return (
-    <div className="w-full bg-[#0D0D0D]/90 border-b border-[#27272A] py-4 px-3">
-      <div className="max-w-3xl mx-auto flex items-center gap-2 overflow-hidden animate-pulse">
-        {Array.from({ length: 5 }).map((_, index) => (
+    <div
+      className="w-full sticky top-0 z-30 bg-[#0B0B0D]/85 backdrop-blur-xl border-b border-white/10 py-3.5 px-4"
+      aria-hidden="true"
+    >
+      <div className="max-w-4xl mx-auto flex items-center gap-2.5 overflow-hidden animate-pulse">
+        {Array.from({ length: 6 }).map((_, index) => (
           <div
             key={index}
-            className="h-9 bg-[#27272A] rounded-full shrink-0"
-            style={{ width: `${80 + (index % 3) * 25}px` }}
-          ></div>
+            className="h-9 bg-[#141418] border border-white/10 rounded-full shrink-0"
+            style={{ width: `${86 + (index % 3) * 26}px` }}
+          />
         ))}
       </div>
     </div>

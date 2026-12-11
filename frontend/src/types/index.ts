@@ -8,6 +8,7 @@ export interface Product {
   imageUrl?: string | null;
   isNovelty?: boolean;
   isActive?: boolean;
+  available?: boolean;
   createdAt?: string;
 }
 

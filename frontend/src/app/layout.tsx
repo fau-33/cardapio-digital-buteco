@@ -1,9 +1,26 @@
 import type { Metadata } from "next";
+import { Playfair_Display, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
+const playfairDisplay = Playfair_Display({
+  subsets: ["latin"],
+  weight: ["500", "600", "700", "800"],
+  style: ["normal", "italic"],
+  variable: "--font-playfair",
+  display: "swap",
+});
+
+const plusJakartaSans = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-jakarta",
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "Buteco do Papá",
-  description: "As melhores comidas e bebidas do Buteco",
+  title: "Buteco do Papá • Cardápio Digital",
+  description:
+    "Petiscos Artesanais, Cerveja Estupidamente Gelada e Drinks Autorais no Buteco do Papá.",
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "any" },
@@ -21,8 +38,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pt-BR" className="dark">
-      <body className="min-h-screen bg-[#0D0D0D] text-white flex flex-col antialiased">
+    <html
+      lang="pt-BR"
+      className={`dark ${playfairDisplay.variable} ${plusJakartaSans.variable}`}
+    >
+      <body className="min-h-screen bg-[#0B0B0D] text-[#F5F5F4] font-sans flex flex-col antialiased selection:bg-amber-500/30 selection:text-amber-100">
         {children}
       </body>
     </html>
